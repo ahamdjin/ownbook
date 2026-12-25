@@ -4,11 +4,17 @@ OwnBook brings local bookkeeping, customer records and QuickBooks and Xero impor
 
 [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Architecture](ARCHITECTURE.md)
 
-The [license](LICENSE) permits authorized recipients to download, build and run unchanged OwnBook for personal and internal business use. It reserves modification, redistribution, hosting for others and product rebranding rights. Third-party components retain their own terms. The [optional conversion package](qbo_conversion/README.md) is excluded. Standard QuickBooks Online and Xero file imports use the shared core.
+OwnBook is source-available under the [OwnBook Personal and Internal Business Use License 1.0](LICENSE). You can download, build and run unchanged OwnBook from this repository for personal and internal business use. It reserves modification, redistribution, hosting for others and product rebranding rights. Third-party components retain their own terms. The [optional conversion package](qbo_conversion/README.md) is excluded. Standard QuickBooks Online and Xero file imports use the shared core.
+
+## Help improve OwnBook
+
+[Report a bug](https://github.com/ahamdjin/ownbook/issues/new?template=bug.yml) · [Report an import problem](https://github.com/ahamdjin/ownbook/issues/new?template=migration.yml) · [Suggest an improvement](https://github.com/ahamdjin/ownbook/issues/new?template=improvement.yml)
+
+Use invented examples in public reports. Keep real accounting records and screenshots of customer data private. Read the [contribution guide](CONTRIBUTING.md) before preparing a change. Follow the [security policy](SECURITY.md) for vulnerabilities.
 
 ## Source checkout
 
-Use Git with access to this private repository. GitHub source ZIPs omit submodule contents. For a local development environment use Git, uv, Python 3.13, Node.js and npm. Run these commands in a fresh directory on macOS.
+Clone with Git to include all seven pinned dependencies. GitHub source ZIPs omit submodule contents. For a local development environment use Git, uv, Python 3.13, Node.js and npm. Run these commands in a fresh directory on macOS.
 
 ```sh
 git clone --recurse-submodules https://github.com/ahamdjin/ownbook.git

@@ -1,0 +1,63 @@
+name: Report an import problem
+description: Help reproduce a missing record, wrong balance or broken link.
+title: "[Import] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Recreate the problem with invented names, IDs, dates and amounts.
+        Never upload the original files, ZIPs, backups, real screenshots, tokens or logs.
+        Report suspected data exposure [privately](https://github.com/ahamdjin/ownbook/security/advisories/new).
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Source
+      options:
+        - QuickBooks
+        - Xero
+        - Both
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OwnBook version or commit and operating system
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: Report name, file format and import method
+      placeholder: QuickBooks Online, General Ledger, XLSX, manual upload
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: When did you first see the problem?
+      options:
+        - Upload or connection
+        - Column matching or review
+        - Balance checks
+        - Book creation
+        - Restore or reopening
+        - Later bookkeeping
+        - Unsure
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Steps and smallest invented example
+      description: Include relevant column headers, sample rows and how the records should connect.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed result
+      placeholder: A $100 invoice with a $35 payment should have $65 outstanding. It showed $100 after reopening.
+    validations:
+      required: true

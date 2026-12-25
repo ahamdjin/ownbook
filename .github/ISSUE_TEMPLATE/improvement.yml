@@ -1,0 +1,32 @@
+name: Suggest an improvement
+description: Explain a confusing guide, workflow or technical limitation.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Keep examples fictional. Do not share private records or credentials.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Documentation
+        - Migration
+        - Accounting workflow
+        - Installation
+        - Developer tooling
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do and where do you get stuck?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What result would make the task easier?
+    validations:
+      required: true

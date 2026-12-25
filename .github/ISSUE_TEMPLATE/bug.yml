@@ -1,0 +1,29 @@
+name: Report a bug
+description: Report a problem with setup, a page, a calculation or a command.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use invented data only. Keep company files, secrets and unredacted screenshots private.
+        For security concerns, use [private reporting](https://github.com/ahamdjin/ownbook/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Version, operating system and browser
+      placeholder: OwnBook commit or version, macOS version, browser
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the page or command, starting state and steps.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened instead?
+    validations:
+      required: true

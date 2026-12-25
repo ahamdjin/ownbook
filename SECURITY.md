@@ -1,6 +1,6 @@
 # Reporting a security issue
 
-Contact the repository owner privately through the channel used for your invitation. If private GitHub vulnerability reporting is enabled, use the Security tab to report a vulnerability. Keep sensitive details out of issues, pull requests and commit messages.
+Use [Report a vulnerability](https://github.com/ahamdjin/ownbook/security/advisories/new) in the repository’s Security tab to contact maintainers privately. If the form is unavailable, request a private contact channel from the maintainer without disclosing the vulnerability. Keep sensitive details out of issues, pull requests and commit messages.
 
 Include the revision, operating system, steps using invented records, expected behavior and observed impact. Never send access tokens, company exports, database dumps, real invoices, browser sessions, environment files or unredacted logs. Revoke exposed credentials at the provider immediately.
 

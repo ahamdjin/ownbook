@@ -1,14 +1,57 @@
 # Contributing to OwnBook
 
-## Before you start
+Our first priority is reliable manual migration from QuickBooks and Xero. A small, reproducible example of a missing payment or an incorrect balance is one of the most useful contributions you can make.
 
-Reports and suggestions are welcome. Include the revision, steps, expected outcome and actual result using synthetic data. Follow the [private reporting instructions](SECURITY.md) for security concerns.
+## Start with an issue
 
-The [OwnBook license](LICENSE) grants usage rights. Obtain separate written authorization from the rights holders before modifying covered code or submitting a patch. This guide describes the workflow for authorized contributors. Follow the [third-party terms](THIRD_PARTY_NOTICES.md) for other components. Submit only material you have the right to contribute and document its origin and terms.
+Search [existing issues](https://github.com/ahamdjin/ownbook/issues) for the same symptom. Add new evidence to an existing report where possible. Anyone can help reproduce bugs, clarify documentation and suggest improvements.
 
-Use a focused branch, add regression coverage, run the relevant checks below and describe what you verified in the pull request. Never stage company files, credentials, browser profiles, generated installers or separately licensed conversion code.
+| What happened | Where to start |
+| --- | --- |
+| An import changed a value, missed a row or linked the wrong records | [Import problem](https://github.com/ahamdjin/ownbook/issues/new?template=migration.yml) |
+| A screen, calculation, setup step or command failed | [Bug report](https://github.com/ahamdjin/ownbook/issues/new?template=bug.yml) |
+| A guide is confusing or a workflow could be clearer | [Improvement](https://github.com/ahamdjin/ownbook/issues/new?template=improvement.yml) |
+| You suspect a vulnerability or exposure of private data | [Private security reporting](SECURITY.md) |
 
-Start with the [workspace boundaries](WORKSPACE.md) and [project decisions](project-memory.md). Keep changes in OwnBook. The dependencies under `upstream/` have their own contribution processes.
+**Public issues are visible to everyone.** Use synthetic records. For example, an invoice for $100 with a $35 payment should reopen with $65 outstanding. Include the observed balance and the stage where it changed. Never attach real exports, invoices, credentials, customer screenshots, environment files or unredacted logs.
+
+## Choose and coordinate work
+
+Check [good first issues](https://github.com/ahamdjin/ownbook/labels/good%20first%20issue) when available. Comment on the issue with your proposed approach and how you would verify it. Check whether someone else is already working on it. For large changes, agree on a small first step with a maintainer.
+
+### Permission to contribute code
+
+The [OwnBook license](LICENSE) allows use of the unchanged product. GitHub allows viewing and forking public repositories under its terms. A fork, label or issue assignment does not grant permission to modify OwnBook. Obtain separate written authorization from the relevant rights holders before editing covered files, sharing a modified fork or submitting changes. Agree on any required contribution terms and the review channel first. Only submit work you have the right to contribute.
+
+Follow the [third-party terms](THIRD_PARTY_NOTICES.md) for other components. The dependencies under `upstream/` have their own contribution processes. Keep separately licensed conversion code outside Git.
+
+## Prepare an authorized change
+
+1. Follow the [source setup](README.md#source-checkout). Keep the seven upstream checkouts at the recorded revisions. Review the [workspace boundaries](WORKSPACE.md) and [project decisions](project-memory.md).
+2. Create a branch from the latest `main` in the approved checkout. Use a descriptive name such as `fix/payment-link-replay`.
+3. Reproduce the problem with synthetic data. Add a regression test that fails before your fix. Use the ownership map below to change the shared implementation.
+4. Run the checks for the affected areas. Update the relevant guide and keep unrelated changes out of the branch.
+5. Review `git diff --cached` for sensitive data and unintended files. Commit with a concise description. Push only to a remote covered by the authorization.
+
+## Verify the change
+
+Run checks from the repository root after setup. Build the web assets before application tests.
+
+| Area | Checks |
+| --- | --- |
+| General regression | `.venv/bin/python -B -m unittest discover` |
+| Manual migration | [Paired QuickBooks and Xero checks](migration_quality/README.md#run-manually) and the focused tests for the affected reader |
+| Web interface | `(cd web && npm run build)` and the relevant [browser checks](benchmarks/README.md) |
+| Workspace extension | `(cd twenty && npm run typecheck && npm run build)` and `.venv/bin/python -B -m unittest test_shared_workspace` |
+| Installer contents | `.venv/bin/python -B -m unittest desktop.test_payload` after building the web client |
+
+## Review and merge
+
+Open a pull request against `main` if authorized for public review. Link the issue, explain the cause, list the tests and their results, and call out any skipped checks or remaining risks. Show both the before and after state for visual changes using synthetic data. Include dependency provenance and licensing changes where relevant.
+
+Respond to review comments on the same branch. Rerun affected tests after revisions. Maintainers review the scope, permissions, test results and documentation before deciding whether to merge.
+
+Follow the [code of conduct](CODE_OF_CONDUCT.md) in issues, reviews and discussions.
 
 ## Where a change belongs
 
