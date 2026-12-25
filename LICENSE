@@ -1,0 +1,68 @@
+OwnBook Personal and Internal Business Use License 1.0
+
+Copyright (c) 2026 OwnBook contributors. All rights reserved except as
+expressly granted below.
+
+1. Scope
+
+This license applies to original OwnBook software, documentation, artwork
+and other material that the respective copyright holders ("Licensor") have
+the authority to license on these terms. It applies to you and, if you are
+acting on its behalf with authority, your organization ("you").
+
+2. Permission to use
+
+If you lawfully receive OwnBook from the Licensor or an authorized source,
+you may, without a license fee, download, install, build from unchanged
+source, run and make necessary private backup copies of this version for
+personal use or your organization's internal business operations. Employees
+may use it on your behalf for those purposes. You remain responsible for
+their compliance. Retain the license and notices in all copies.
+
+You may use the provided settings, create custom fields and templates,
+import and export your records, and use your business name and logo through
+the provided controls. Normal installation, compilation, generated files,
+updates supplied by the Licensor and supported configuration are permitted.
+You retain your rights in your data and business content. You may use and
+share your reports, invoices and other business output.
+
+3. Restrictions
+
+Unless the Licensor gives you separate written permission, you may not
+
+- modify, adapt, translate, or create derivative works of covered material,
+- publish, distribute, sublicense, sell, rent, or repackage it,
+- offer it to third parties as a hosted service or a white-label product,
+- present the software as your own, rebrand the product, or remove or
+  obscure attribution, copyright, or license notices.
+
+No trademark rights are granted beyond displaying the marks as supplied
+in normal use. No other rights are granted by implication.
+
+4. Separate rights
+
+These restrictions do not limit rights that applicable law makes
+non-waivable. Third-party material remains subject to its own terms.
+This license imposes no further restrictions on material or combinations
+covered by a third-party license that prohibits such restrictions,
+including modifications covered by the GPL or AGPL. In the event of
+conflict, those terms govern the affected material. See THIRD_PARTY_NOTICES.md.
+
+5. Termination
+
+Permission under this license ends if you breach its terms. On termination,
+stop using and remove your copies of covered material, except copies you
+must retain by law. This does not affect your data or independent rights
+under other licenses. Sections 3 through 6 survive termination.
+
+6. No warranty and limitation of liability
+
+To the fullest extent permitted by law, the material is provided "as is"
+without warranties of any kind, including merchantability, fitness for a
+particular purpose, accuracy and non-infringement. You are responsible for
+backups and verification of financial results. To the fullest extent
+permitted by law, the Licensor is not liable for any claim, damages, loss
+of data or other liability arising out of the material or its use.
+
+For additional permissions, contact the rights holders through the
+maintainer of https://github.com/ahamdjin/ownbook.

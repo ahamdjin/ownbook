@@ -1,0 +1,7 @@
+export const APP_DISPLAY_NAME = 'Accounting';
+export const APP_DESCRIPTION = 'Local double-entry bookkeeping for this workspace.';
+export const APPLICATION_UNIVERSAL_IDENTIFIER = '0aa96991-643d-4026-b108-7420211d0486';
+export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = 'f2bcbf18-801a-431f-81e7-ff89c56d1dcc';
+export const MAIN_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER = '00dde811-6065-4231-8eb4-18223ca0b60a';
+export const MAIN_PAGE_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIER =
+  '650034a1-5c00-490c-a9c3-4fa17d344fd0';

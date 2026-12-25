@@ -1,0 +1,63 @@
+{
+  "company": "Northline Consulting",
+  "currency": "USD",
+  "from": "2026-12-01",
+  "through": "2026-12-08",
+  "transactions": 6,
+  "lines": 13,
+  "movement": {
+    "Checking": "13600",
+    "Owner equity": "-12000",
+    "Accounts receivable": "3850",
+    "Consulting income": "-6850",
+    "Equipment": "900",
+    "Freight": "50",
+    "Accounts payable": "-950",
+    "Rent": "1400"
+  },
+  "documents": {
+    "T102": {
+      "kind": "Invoice",
+      "reference": "INV-1042",
+      "party_id": "customer-1",
+      "party": "Juniper Studio",
+      "amount": "4500",
+      "balance": "1500"
+    },
+    "T103": {
+      "kind": "Bill",
+      "reference": "B-138",
+      "party_id": "vendor-1",
+      "party": "Cedar Office",
+      "amount": "950",
+      "balance": "950"
+    },
+    "T104": {
+      "kind": "Payment",
+      "reference": "PMT-77",
+      "party_id": "customer-1",
+      "party": "Juniper Studio",
+      "amount": "3000",
+      "unapplied": "0",
+      "source_memos": [
+        "Partial payment INV-1042",
+        "Partial payment INV-1042"
+      ],
+      "applied": [
+        {
+          "target": "T102",
+          "reference": "INV-1042",
+          "amount": "3000"
+        }
+      ]
+    },
+    "T106": {
+      "kind": "Invoice",
+      "reference": "INV-1043",
+      "party_id": "customer-2",
+      "party": "Willow Partners",
+      "amount": "2350",
+      "balance": "2350"
+    }
+  }
+}

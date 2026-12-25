@@ -1,0 +1,8 @@
+{
+  "engine": "python-accounting",
+  "unique_input_ids": 10,
+  "attempted": 11,
+  "rejection": "(sqlite3.IntegrityError) UNIQUE constraint failed: transaction.transaction_no, transaction.entity_id",
+  "rows_saved": 0,
+  "duplicate_postings": 0
+}

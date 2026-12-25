@@ -1,0 +1,3 @@
+upstream/beancount a8dfa67d85d93412a5873844789f7b619f9132e1 clean full-history 6423 commits
+upstream/django-ledger 2a1aeb882e98e8694b22b3bcf3bbfd2c226535c8 clean full-history 1038 commits
+upstream/python-accounting 501e9ac19bfeeafb1c2a04956b86feb73eb24c1c clean full-history 165 commits

@@ -1,0 +1,297 @@
+html.ledger-preferences {
+  --edge: var(--line);
+  --surface: var(--canvas);
+}
+html.ledger-preferences :is(body, #root) {
+  color: var(--ink);
+  background: var(--canvas);
+}
+html.ledger-preferences main.book-prefs {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--t-spacing-4);
+  width: 100%;
+  max-width: 760px;
+  padding: 24px clamp(16px, 4vw, 32px) 80px;
+  margin: 0 auto;
+  color: var(--ink);
+  font:
+    400 13px/1.5 Inter,
+    sans-serif;
+}
+.book-prefs h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.book-prefs p,
+.book-prefs small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0;
+}
+.book-prefs h2,
+.book-prefs h3 {
+  font-size: 14px;
+  font-weight: 550;
+  margin: 0;
+  color: var(--ink);
+}
+.book-prefs .pref-group {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+}
+.book-prefs .pref-group a {
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 34px;
+}
+.book-prefs .pref-group a:hover {
+  background: var(--hover);
+}
+.book-prefs .pref-line {
+  flex-wrap: wrap;
+}
+.book-prefs .inv-fields,
+.book-prefs .inv-body {
+  overflow: visible;
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.book-prefs .pref-sections > section {
+  display: grid;
+  gap: 16px;
+  padding: 20px 0;
+}
+.book-prefs .pref-sections > section + section {
+  border-top: 1px solid var(--line);
+}
+.book-prefs .inv-bottom {
+  padding: 12px 0;
+  justify-content: space-between;
+}
+.book-prefs .inv-workspace label {
+  color: var(--ink);
+}
+.book-prefs
+  .inv-fields
+  input:not([type="file"], [type="hidden"], [type="color"], [type="checkbox"]),
+.book-prefs .inv-fields .ledger-picker {
+  width: 100%;
+}
+.book-prefs .pref-paper {
+  overflow: auto;
+  padding: 16px 0;
+}
+.book-prefs .invoice-paper {
+  background: white;
+  color: #20242b;
+  color-scheme: light;
+}
+.book-prefs .invoice-paper :is(p, h2, h3, small) {
+  color: inherit;
+}
+.book-prefs .cf-dialog footer {
+  position: static;
+  background: var(--canvas);
+}
+.book-prefs
+  .cf-dialog
+  :is(input:not([type="checkbox"]), textarea, .ledger-picker) {
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 32px;
+}
+.book-prefs .cf-dialog .cf-empty {
+  margin: 20px auto;
+  max-width: 380px;
+  text-align: center;
+}
+.book-prefs .cf-dialog .cf-empty p {
+  margin: 6px auto;
+}
+.book-prefs .cf-dialog .cf-intro {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin: 0;
+}
+.book-prefs .cf-dialog .cf-intro + .cf-record {
+  border: 0;
+}
+.book-prefs [role="alert"] {
+  color: var(--t-font-color-red);
+}
+.book-prefs .inv-checkbox {
+  display: flex;
+  align-items: center;
+}
+.book-prefs .custom-overview {
+  display: grid;
+  gap: 8px;
+}
+@media (max-width: 540px) {
+  .book-prefs
+    :is(
+      .cf-grid,
+      .inv-grid,
+      .delivery-connect,
+      .delivery-days,
+      .overview-filters
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book-prefs :is(.inv-between, .inv-logo, .inv-actions, .overview-actions) {
+    flex-wrap: wrap;
+  }
+}
+.pref-group,
+.pref-editor,
+.pref-path {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.pref-path {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  background: var(--hover);
+  font-size: 12px;
+}
+.book-prefs .pref-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 13px;
+  padding: 12px 15px;
+  min-height: 54px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+}
+.book-prefs .pref-item + .pref-item {
+  border-top: 1px solid var(--line);
+}
+.book-prefs :is(button, a).pref-item:hover {
+  background: var(--hover);
+}
+.book-prefs :is(button, a, input):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.pref-item > svg {
+  flex: none;
+  color: var(--muted);
+}
+.pref-item > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pref-item strong {
+  font-weight: 500;
+}
+.book-prefs .pref-item small,
+.pref-item em {
+  display: block;
+  font-style: normal;
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.pref-item em {
+  flex-shrink: 0;
+}
+.pref-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin: 12px 0 0;
+}
+.book-prefs .pref-line h2 {
+  margin: 0 auto 0 0;
+}
+.pref-editor {
+  margin-bottom: 16px;
+  padding: 16px;
+}
+.pref-editor label {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 14px;
+}
+.book-prefs .pref-editor :is(input, .ledger-picker) {
+  width: 100%;
+  padding: 7px 10px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.pref-editor .pref-line {
+  margin-bottom: 0;
+}
+
+/* The settings drawer and the contextual widget editor share these groups. */
+.book-prefs > :first-child {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--t-spacing-4);
+}
+.book-prefs > :not(:first-child) + section {
+  margin-top: var(--t-spacing-2);
+}
+.book-prefs .book-name-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.book-prefs .pref-group a {
+  padding-block: var(--t-spacing-2);
+  height: auto;
+}
+.book-prefs .pref-group a + a {
+  border-top: 1px solid var(--line);
+}
+.custom-overview .metric-settings {
+  margin-block: 12px 6px;
+}
+.custom-overview .metric-choice {
+  padding-inline: var(--t-spacing-2);
+}
+.custom-overview .metric-choice + .metric-choice {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.custom-overview .widget-section:not(:only-child) {
+  padding-top: var(--t-spacing-3);
+  border-top: 1px solid var(--line);
+}
+.custom-overview .overview-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+.book-prefs .custom-overview .overview-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  background: var(--canvas);
+}
+@media (max-width: 440px) {
+  .book-prefs .book-name-form {
+    grid-template-columns: 1fr;
+    justify-items: end;
+  }
+}

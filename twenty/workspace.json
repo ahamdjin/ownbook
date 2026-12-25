@@ -1,0 +1,310 @@
+{
+  "bookOrigin": "http://127.0.0.1:8317",
+  "defaultHost": "http://127.0.0.1:8325",
+  "fieldScopes": {
+    "Invoice": "Invoices",
+    "Bill": "Bills",
+    "Sale": "Sales receipts",
+    "Expense": "Expenses",
+    "Receipt": "Payments received",
+    "Payment": "Bill payments",
+    "Journal": "Journal entries",
+    "Account": "Accounts"
+  },
+  "pages": {
+    "overview": {
+      "label": "Overview",
+      "slug": "overview",
+      "section": "Workspace",
+      "layout": 0,
+      "icon": "IconLayoutDashboard",
+      "color": "blue",
+      "fallback": "/object/dashboard/a6d298fa-6da2-50b9-85ce-c07cea47698d"
+    },
+    "invoices": {
+      "label": "Invoices",
+      "slug": "invoices",
+      "kind": "Invoice",
+      "payment": "Receipt",
+      "credit": "CreditMemo",
+      "actions": ["Receipt", "Sale"],
+      "layout": 1,
+      "icon": "IconFileInvoice",
+      "color": "green",
+      "fallback": "/page/8623ace1-93d8-44e9-970c-fec4b66881a2"
+    },
+    "bills": {
+      "label": "Bills",
+      "slug": "bills",
+      "kind": "Bill",
+      "payment": "Payment",
+      "credit": "VendorCredit",
+      "actions": ["Payment", "Expense"],
+      "layout": 2,
+      "icon": "IconReceipt",
+      "color": "orange",
+      "fallback": "/page/f90bc9aa-31ec-4624-bdb6-4f9bdc16a277"
+    },
+    "transactions": {
+      "label": "Transactions",
+      "slug": "sales-and-expenses",
+      "fieldKind": "Expense",
+      "layout": 3,
+      "icon": "IconReceipt",
+      "color": "blue",
+      "title": "Sales & expenses",
+      "fallback": "/page/1bbbafed-0892-4e59-ad98-85560bcd0da0"
+    },
+    "contacts": {
+      "label": "Contacts",
+      "slug": "contacts",
+      "standaloneOnly": true
+    },
+    "accounts": {
+      "label": "Chart of accounts",
+      "slug": "chart-of-accounts",
+      "fieldKind": "Account",
+      "section": "Accounting",
+      "layout": 5,
+      "icon": "IconListTree",
+      "color": "purple",
+      "fallback": "/page/1ba8b949-aa56-4845-8906-c8683d60aa37"
+    },
+    "register": {
+      "label": "Account register",
+      "slug": "bank-transactions",
+      "layout": 6,
+      "icon": "IconBuildingBank",
+      "color": "turquoise",
+      "title": "Bank transactions",
+      "fallback": "/page/0675e417-869f-4fbc-844d-778fe9258692"
+    },
+    "reconciliation": {
+      "label": "Reconciliation",
+      "slug": "reconcile",
+      "layout": 7,
+      "icon": "IconScale",
+      "color": "pink",
+      "title": "Reconcile",
+      "fallback": "/page/b78f007d-c22e-4f9f-aa63-0568c6fe9299"
+    },
+    "recurring": {
+      "label": "Recurring",
+      "slug": "recurring",
+      "layout": 8,
+      "icon": "IconRepeat",
+      "color": "purple",
+      "fallback": "/page/d7dcba9b-f7bd-4124-926f-dbc658d6b5ad"
+    },
+    "reports": {
+      "label": "Reports",
+      "slug": "reports",
+      "layout": 9,
+      "icon": "IconReportAnalytics",
+      "color": "blue",
+      "fallback": "/page/3afb9f02-006f-4dc9-8868-1183f90b2826"
+    },
+    "planning": {
+      "label": "Planning",
+      "slug": "planning",
+      "layout": 10,
+      "icon": "IconCalendarStats",
+      "color": "orange",
+      "fallback": "/page/ef0ab82b-c44e-45b3-8292-24d383e2845e"
+    },
+    "portfolio": {
+      "label": "Portfolio",
+      "slug": "portfolio",
+      "layout": 11,
+      "icon": "IconChartLine",
+      "color": "green",
+      "fallback": "/page/37b427e0-2f5d-408e-862f-684b866389e7"
+    },
+    "migration": {
+      "label": "Import data",
+      "slug": "import-data",
+      "layout": 12,
+      "icon": "IconFileImport",
+      "color": "orange",
+      "fallback": "/page/139ace02-9acf-49f6-9534-73d2608a684e"
+    },
+    "settings": {
+      "label": "Settings",
+      "slug": "settings"
+    }
+  },
+  "workflows": [
+    {
+      "slug": "estimates",
+      "kind": "Estimate",
+      "label": "Import data",
+      "hint": "Open an imported estimate to review it or invoice eligible quantities.",
+      "source": true,
+      "title": "Estimates",
+      "icon": "IconFileDescription"
+    },
+    {
+      "slug": "payments-received",
+      "kind": "Receipt",
+      "label": "Receive payment",
+      "hint": "Apply a customer payment to one or more open invoices.",
+      "source": false,
+      "title": "Payments received",
+      "icon": "IconCash"
+    },
+    {
+      "slug": "sales-receipts",
+      "kind": "Sale",
+      "label": "New sales receipt",
+      "hint": "Record a sale paid at the time of purchase.",
+      "source": false,
+      "title": "Sales receipts",
+      "icon": "IconReceipt"
+    },
+    {
+      "slug": "expenses",
+      "kind": "Expense",
+      "label": "New expense",
+      "hint": "Record a purchase you’ve already paid for.",
+      "source": false,
+      "title": "Expenses",
+      "icon": "IconCreditCard"
+    },
+    {
+      "slug": "purchase-orders",
+      "kind": "PurchaseOrder",
+      "label": "Import data",
+      "hint": "Open an imported purchase order to review it or bill eligible quantities.",
+      "source": true,
+      "title": "Purchase orders",
+      "icon": "IconShoppingCart"
+    },
+    {
+      "slug": "bill-payments",
+      "kind": "Payment",
+      "label": "Pay bills",
+      "hint": "Apply a payment to open vendor bills.",
+      "source": false,
+      "title": "Bill payments",
+      "icon": "IconCashBanknote"
+    }
+  ],
+  "importedViews": {
+    "estimates-and-orders": {
+      "title": "Estimates & orders",
+      "icon": "IconFileDescription",
+      "color": "blue"
+    },
+    "employees-and-time": {
+      "title": "Employees & time",
+      "icon": "IconClock",
+      "color": "purple"
+    },
+    "opening-inventory": {
+      "title": "Opening inventory",
+      "icon": "IconPackage",
+      "color": "green"
+    }
+  },
+  "legacyOverview": "/page/fb73a918-7f33-48f5-92b0-3b9b029ddf5f",
+  "sectionId": "7f1b34fc-713c-41c2-9bbb-988b94ae9cd6",
+  "folders": {
+    "Banking": {
+      "name": "Accounting",
+      "icon": "IconBuildingBank",
+      "color": "turquoise",
+      "position": 1,
+      "slugs": [
+        "bank-transactions",
+        "reconcile",
+        "chart-of-accounts",
+        "sales-and-expenses",
+        "recurring"
+      ]
+    },
+    "Sales & Get Paid": {
+      "name": "Sales & Get Paid",
+      "icon": "IconArrowDownLeft",
+      "color": "green",
+      "position": 2,
+      "slugs": [
+        "invoices",
+        "payments-received",
+        "sales-receipts",
+        "products-and-services"
+      ],
+      "workflows": true
+    },
+    "Expenses & Bills": {
+      "name": "Expenses & Bills",
+      "icon": "IconArrowUpRight",
+      "color": "orange",
+      "position": 3,
+      "slugs": [
+        "bills",
+        "expenses",
+        "bill-payments"
+      ],
+      "workflows": true
+    },
+    "Transactions": {
+      "name": "Customer Hub",
+      "icon": "IconUsers",
+      "color": "blue",
+      "position": 4
+    },
+    "Reports & planning": {
+      "name": "Planning",
+      "icon": "IconChartLine",
+      "color": "purple",
+      "position": 5,
+      "slugs": [
+        "planning",
+        "portfolio"
+      ]
+    },
+    "Imported records": {
+      "name": "Time",
+      "icon": "IconClock",
+      "color": "orange",
+      "position": 6,
+      "slugs": [
+        "employees-and-time"
+      ]
+    },
+    "Alpha mode": {
+      "name": "Alpha mode",
+      "icon": "IconFlask",
+      "color": "orange",
+      "slugs": [
+        "estimates",
+        "purchase-orders",
+        "estimates-and-orders",
+        "opening-inventory",
+        "inventory-counts"
+      ],
+      "position": 13,
+      "workflows": true
+    }
+  },
+  "worksheets": {
+    "products-and-services": {
+      "title": "Products & services",
+      "icon": "IconBox"
+    },
+    "inventory-counts": {
+      "title": "Inventory counts",
+      "icon": "IconClipboardCheck"
+    }
+  },
+  "rootSlugs": [
+    "reports"
+  ],
+  "negativeDocumentKinds": [
+    "Bill",
+    "Payment",
+    "Expense",
+    "CreditMemo",
+    "PurchaseOrder"
+  ]
+}

@@ -1,0 +1,112 @@
+html.books.document-embed,
+.document-embed body,
+.document-embed #root {
+  min-height: 0;
+  height: auto;
+  background: transparent;
+}
+.document-embed .document-tools {
+  padding: var(--t-spacing-4) var(--t-spacing-5);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.document-tools.doc-row,
+.document-tools .doc-row,
+.document-tools .doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.document-tools.doc-row,
+.document-tools .doc-row {
+  justify-content: space-between;
+  gap: 8px;
+}
+.document-tools .doc-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-block: var(--t-spacing-5) var(--t-spacing-2);
+}
+.document-tools .doc-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.document-tools .doc-metrics i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+}
+.document-tools strong {
+  display: block;
+  font-size: clamp(16px, 2vw, 21px);
+  font-weight: 550;
+  line-height: 26px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.document-tools .doc-metrics strong {
+  margin-top: 6px;
+}
+.document-tools.record-tools .doc-actions {
+  margin-top: 8px;
+}
+.document-tools.record-tools {
+  padding: 10px 12px 12px;
+}
+.document-tools.record-tools strong {
+  font-size: 16px;
+}
+@media (max-width: 620px) {
+  .document-tools .doc-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--t-spacing-3);
+  }
+}
+
+.document-embed .layout > .document-tools.doc-row {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--t-background-primary);
+}
+.document-embed main[hidden] {
+  display: none !important;
+}
+
+/* Shared by every native list. Keep the context and the primary action
+   together when Twenty opens a side panel. */
+.document-tools.doc-row > span,
+.document-tools .view-context {
+  flex: 1 1 190px;
+  min-width: 0;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.document-tools .view-context b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.document-tools .doc-actions {
+  gap: var(--t-spacing-2);
+}
+.document-tools .doc-metrics > div {
+  padding-inline: var(--t-spacing-4);
+  border-inline-start: 1px solid var(--line);
+}
+.document-tools .doc-metrics > div:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+@media (max-width: 620px) {
+  .document-tools .doc-metrics > div:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: none;
+  }
+}

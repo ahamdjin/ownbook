@@ -1,0 +1,7 @@
+{
+  "engine": "beancount",
+  "unique_input_ids": 10,
+  "attempted": 11,
+  "rows_saved": 22,
+  "duplicate_postings": 2
+}

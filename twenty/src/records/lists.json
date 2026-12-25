@@ -1,0 +1,133 @@
+{
+  "recurring": [
+    "Schedule",
+    "Recurring",
+    "IconRepeat",
+    [
+      "Schedule",
+      "entryKind:Type",
+      "frequency:Frequency",
+      "nextDay:Next date:DATE",
+      "recordState:Status",
+      "amount:Amount:CURRENCY"
+    ]
+  ],
+  "bank-transactions": [
+    "BankLine",
+    "Bank transactions",
+    "IconBuildingBank",
+    [
+      "Document",
+      "entryDay:Date:DATE",
+      "bankName:Account",
+      "partyName:Name",
+      "amount:Amount:CURRENCY",
+      "balance:Running balance:CURRENCY",
+      "bankDescription:Description",
+      "spent:Spent:CURRENCY",
+      "received:Received:CURRENCY",
+      "category:Category",
+      "recordState:Status"
+    ]
+  ],
+  "reconcile": [
+    "ReconciliationLine",
+    "Reconcile",
+    "IconScale",
+    [
+      "Document",
+      "entryDay:Date:DATE",
+      "bankName:Account",
+      "partyName:Name",
+      "amount:Amount:CURRENCY",
+      "bankDescription:Description",
+      "spent:Spent:CURRENCY",
+      "received:Received:CURRENCY",
+      "category:Category",
+      "recordState:Status"
+    ]
+  ],
+  "reports": [
+    "Report",
+    "Reports",
+    "IconReportAnalytics",
+    ["Report", "reportGroup:Category", "dateBasis:Period"]
+  ],
+  "planning": [
+    "Plan",
+    "Planning",
+    "IconCalendarStats",
+    [
+      "Name",
+      "planKind:Type",
+      "periodLabel:Period",
+      "amount:Amount:CURRENCY",
+      "recordState:Status"
+    ]
+  ],
+  "portfolio": [
+    "Holding",
+    "Portfolio",
+    "IconChartLine",
+    [
+      "Symbol",
+      "holdingKind:Type",
+      "quantity:Units:NUMBER",
+      "quotedDay:Quote date:DATE",
+      "amount:Market value:CURRENCY",
+      "basis:Cost basis:CURRENCY",
+      "gain:Realized:CURRENCY"
+    ]
+  ],
+  "estimates-and-orders": [
+    "SourceForm",
+    "Estimates & orders",
+    "IconFileDescription",
+    [
+      "Document",
+      "entryKind:Type",
+      "entryDay:Date:DATE",
+      "partyName:Name",
+      "amount:Amount:CURRENCY",
+      "recordState:Status",
+      "reference:Source ID"
+    ]
+  ],
+  "employees-and-time": [
+    "WorkRecord",
+    "Employees & time",
+    "IconClock",
+    [
+      "Name",
+      "entryKind:Type",
+      "entryDay:Date:DATE",
+      "duration:Seconds:NUMBER",
+      "partyName:Customer",
+      "recordState:Status",
+      "reference:Source ID"
+    ]
+  ],
+  "opening-inventory": [
+    "StockItem",
+    "Opening inventory",
+    "IconPackage",
+    [
+      "Product",
+      "sku:SKU",
+      "entryDay:Date:DATE",
+      "quantity:Quantity:NUMBER",
+      "amount:Asset value:CURRENCY"
+    ]
+  ],
+  "import-data": [
+    "ImportRecord",
+    "Import data",
+    "IconFileImport",
+    [
+      "Imported record",
+      "entryKind:Source type",
+      "reference:Source ID",
+      "recordState:Status"
+    ]
+  ]
+}

@@ -1,0 +1,108 @@
+[
+  {
+    "path": "import-data",
+    "label": "Import data",
+    "icon": "IconUpload",
+    "top": true
+  },
+  {
+    "path": "getting-started",
+    "label": "Getting started",
+    "icon": "IconCompass",
+    "top": true
+  },
+  {
+    "path": "business",
+    "label": "Book details",
+    "icon": "IconBook",
+    "after": "general",
+    "related": [
+      "invoicing/branding",
+      "dashboard"
+    ]
+  },
+  {
+    "path": "custom-fields",
+    "label": "Custom fields",
+    "icon": "IconListDetails",
+    "after": "objects",
+    "related": [
+      "invoicing/branding"
+    ],
+    "detail": "Choose which extra fields appear on PDFs"
+  },
+  {
+    "path": "dashboard",
+    "label": "Business overview",
+    "icon": "IconLayoutDashboard",
+    "after": "layout",
+    "detail": "Choose the figures shown on your overview",
+    "browserOnly": true
+  },
+  {
+    "path": "book-api-keys",
+    "label": "Book API keys",
+    "icon": "IconKey",
+    "after": "developers"
+  },
+  {
+    "path": "invoicing/branding",
+    "label": "Invoice branding",
+    "icon": "IconColorSwatch",
+    "section": "Invoicing",
+    "related": [
+      "invoicing/defaults",
+      "custom-fields"
+    ],
+    "detail": "Logo, business address and PDF preview"
+  },
+  {
+    "path": "invoicing/defaults",
+    "label": "Invoice defaults",
+    "icon": "IconFile",
+    "section": "Invoicing",
+    "related": [
+      "invoicing/branding",
+      "invoicing/email"
+    ],
+    "detail": "Set terms and the customer message"
+  },
+  {
+    "path": "invoicing/email",
+    "label": "Invoice email",
+    "icon": "IconMail",
+    "section": "Invoicing",
+    "related": [
+      "invoicing/reminders"
+    ],
+    "detail": "Set up the sender for invoices and reminders"
+  },
+  {
+    "path": "invoicing/payments",
+    "label": "Online payments",
+    "icon": "IconCreditCard",
+    "section": "Invoicing",
+    "related": [
+      "invoicing/reminders"
+    ],
+    "detail": "Connect Stripe for online payments"
+  },
+  {
+    "path": "invoicing/reminders",
+    "label": "Payment reminders",
+    "icon": "IconBell",
+    "section": "Invoicing",
+    "related": [
+      "invoicing/email",
+      "invoicing/payments"
+    ],
+    "detail": "Schedule follow-ups for unpaid invoices"
+  },
+  {
+    "path": "ai-providers",
+    "label": "AI providers",
+    "icon": "IconSparkles",
+    "after": "admin-panel",
+    "admin": true
+  }
+]

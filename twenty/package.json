@@ -1,0 +1,22 @@
+{
+  "name": "ownbook-twenty",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "react": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "twenty": "2.70.0",
+    "twenty-sdk": "2.70.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "twenty": ">=2.70.0 <2.71.0"
+  },
+  "scripts": {
+    "build": "twenty app build",
+    "typecheck": "tsc --noEmit"
+  },
+  "packageManager": "yarn@4.18.1"
+}

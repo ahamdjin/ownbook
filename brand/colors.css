@@ -1,0 +1,17 @@
+/* OwnBook brand palette. Map these values to Twenty theme roles when integrating. */
+:root {
+  --ownbook-primary: #087F5B;
+  --ownbook-deep-emerald: #065F46;
+  --ownbook-soft-mint: #DDF4E9;
+  --ownbook-background: #DAF4E9;
+  --ownbook-wash: #F3FCF8;
+  --ownbook-line: #D5EEE4;
+  --ownbook-secondary: #425E55;
+  --ownbook-muted: #586F67;
+  --ownbook-coral: #FF5336;
+  --ownbook-burnt: #9D3516;
+  --ownbook-peach: #FFE7DB;
+  --ownbook-surface: #FFFFFF;
+  --ownbook-dark-background: #161B19;
+  --ownbook-text: #192D27;
+}

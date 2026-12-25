@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+# The dedicated Colima VM has no host mounts. Pass only the public route adapter.
+config=${LEDGER_CONFIG:-../data}
+LEDGER_ACCOUNTING_ROUTES="window.ownBookWorkspace=$(cat workspace.json);$(cat accounting-routes.js accounting-shell.js dashboard-controls.js accounting-settings.js document-tools.js)"
+# Share the same public tokens with the embedded UI. Preserve native menu behavior.
+# Frame only the paired o's from the original bookmark wordmark.
+eyes() {
+  {
+  printf '%s' '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">'
+  sed 's/width="589" height="130" viewBox="0 0 589 130"/x="12" y="39" overflow="hidden" width="148" height="101" viewBox="348 14 148 101"/;s|<g color="#161717"|<style>@media(prefers-color-scheme:dark){g[color]{color:white}}</style><g color="#161717"|' "$1"
+  printf '%s' '</svg>'
+  } | base64
+}
+logo=$(eyes ../brand/counters-73/OwnBook-V.svg | tr -d '\n')
+LEDGER_ACCOUNTING_ROUTES="$LEDGER_ACCOUNTING_ROUTES
+;(() => {
+ const style = document.createElement('style');
+ style.textContent = \`$(cat ../brand/colors.css ../brand/twenty-theme.css ../brand/shell.css)
+ \`;
+ document.head.append(style);
+ const icon = document.createElement('link');
+ icon.rel = 'icon';
+ icon.type = 'image/svg+xml';
+ icon.href = 'data:image/svg+xml;base64,$logo';
+ const syncIcon = () => {
+   const last = Array.from(document.head.querySelectorAll('link[rel=icon]')).pop();
+   if (last !== icon && (location.pathname.startsWith('/accounting/') || !last?.href.startsWith('data:image/png'))) document.head.append(icon);
+ };
+ syncIcon();
+ new MutationObserver(syncIcon).observe(document.head, {childList:true});
+})();"
+if [ -f "$config/routes.json" ]; then
+  LEDGER_ACCOUNTING_ROUTES="window.ledgerRoutes=$(cat "$config/routes.json");$LEDGER_ACCOUNTING_ROUTES"
+fi
+if [ -f "$config/extra-pages.json" ]; then
+  LEDGER_ACCOUNTING_ROUTES="window.ledgerExtraPages=$(cat "$config/extra-pages.json");$LEDGER_ACCOUNTING_ROUTES"
+fi
+if [ -f "$config/record-lists.json" ]; then
+  LEDGER_ACCOUNTING_ROUTES="window.ledgerLists=$(cat "$config/record-lists.json");$LEDGER_ACCOUNTING_ROUTES"
+fi
+# Browser checks can exercise these exact public assets before a restart.
+if [ "${1:-}" = "--print-routes" ]; then
+  printf '%s' "$LEDGER_ACCOUNTING_ROUTES"
+  exit 0
+fi
+export LEDGER_ACCOUNTING_ROUTES
+BOOK_PAGES="$(cat ../web/settings/pages.json)"
+BOOK_NAVIGATION="$(cat settings/navigation.mjs)"
+BOOK_PAGE="$(cat settings/page.mjs)"
+BOOK_INSTALL="$(cat onboarding/install.cjs settings/actions.cjs settings/install.cjs)"
+export BOOK_PAGES BOOK_NAVIGATION BOOK_PAGE BOOK_INSTALL
+exec docker --context colima-ledgerarchive compose --env-file "$config/twenty.env" -f compose.yaml "$@"

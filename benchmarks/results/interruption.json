@@ -1,0 +1,14 @@
+{
+  "python-accounting": {
+    "integrity_check": "ok",
+    "remaining_postings": 0
+  },
+  "django-ledger": {
+    "integrity_check": "ok",
+    "remaining_postings": 0
+  },
+  "beancount": {
+    "errors": 0,
+    "accepted_journals": 1000
+  }
+}

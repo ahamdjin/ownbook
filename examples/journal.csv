@@ -1,0 +1,14 @@
+id,date,type,reference,name,memo,account,debit,credit
+T101,2026-12-01,Deposit,DEP-01,Founders,Opening capital,Checking,12000,
+T101,2026-12-01,Deposit,DEP-01,Founders,Opening capital,Owner equity,,12000
+T102,2026-12-02,Invoice,INV-1042,Juniper Studio,Total for December work,Accounts receivable,4500,
+T102,2026-12-02,Invoice,INV-1042,Juniper Studio,Total for December work,Consulting income,,4500
+T103,2026-12-03,Bill,B-138,Cedar Office,Office equipment,Equipment,900,
+T103,2026-12-03,Bill,B-138,Cedar Office,Delivery,Freight,50,
+T103,2026-12-03,Bill,B-138,Cedar Office,Office equipment,Accounts payable,,950
+T104,2026-12-05,Payment,PMT-77,Juniper Studio,Partial payment INV-1042,Checking,3000,
+T104,2026-12-05,Payment,PMT-77,Juniper Studio,Partial payment INV-1042,Accounts receivable,,3000
+T105,2026-12-06,Expense,EXP-42,Fieldwork Co,December rent,Rent,1400,
+T105,2026-12-06,Expense,EXP-42,Fieldwork Co,December rent,Checking,,1400
+T106,2026-12-08,Invoice,INV-1043,Willow Partners,Site survey,Accounts receivable,2350,
+T106,2026-12-08,Invoice,INV-1043,Willow Partners,Site survey,Consulting income,,2350

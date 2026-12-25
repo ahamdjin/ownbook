@@ -1,0 +1,413 @@
+/* Layout for book workflows. Colors and controls belong to Twenty UI. */
+.books:not(.widget) .layout > main {
+  padding: 0 16px 24px;
+}
+.books:not(.twenty) .layout > main {
+  padding: 24px 30px;
+}
+.books .layout header .book-selector {
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.books .layout .panel {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.books .layout .scroll th button {
+  font: inherit;
+}
+.books .layout .scroll tr[data-picked="true"],
+.books .reconcile-sheet tr:has([role="checkbox"][aria-checked="true"]) {
+  background: var(--selected);
+}
+.books .layout .scroll td {
+  white-space: nowrap;
+}
+.books .layout .scroll td.strong {
+  font-weight: 500;
+}
+.books .layout .scroll .tid small {
+  font-size: 12px;
+}
+.books .view-document,
+.books .doc-number,
+.books .record-link {
+  color: var(--blue);
+}
+.books .view-document {
+  padding: 0 9px 0 0;
+  border-radius: 0;
+  border-right: 1px solid var(--line);
+  line-height: 15px;
+  margin-right: 5px;
+}
+.books .view-document:hover {
+  text-decoration: underline;
+}
+.books .layout .document-list .choose-doc {
+  width: 30px;
+  text-align: center;
+  padding: 4px;
+}
+.books .layout .document-list :is(.view-document, .link) {
+  font-size: 12px;
+}
+.books .doc-count {
+  text-align: right;
+  font-weight: 550;
+  font-size: 12px;
+  padding: 18px 10px;
+  color: var(--muted);
+}
+.books .batch-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: var(--subtle);
+  padding: 9px 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.books .batch-toolbar span {
+  margin-right: auto;
+}
+.books .layout .books-filter {
+  display: grid;
+  gap: 5px;
+  font-weight: 500;
+  line-height: 1.25;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+  min-width: 0;
+}
+.books .layout .books-filter .ledger-picker {
+  width: 100%;
+}
+.aging {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 34px;
+  padding: 10px 0 16px;
+  margin: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.aging-group {
+  min-width: 0;
+}
+.aging-title {
+  font-size: 13px;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.aging-segments {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.aging-segments button {
+  display: grid;
+  gap: 3px;
+  padding: 3px 0 8px;
+  text-align: left;
+  justify-items: start;
+  min-width: 0;
+}
+.aging-segments button:last-child {
+  justify-items: end;
+  text-align: right;
+}
+.aging-segments button:hover,
+.aging-segments button[aria-pressed="true"] {
+  background: none;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aging-segments strong {
+  font-size: clamp(17px, 2.1vw, 23px);
+  font-weight: 550;
+}
+.aging-segments span {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+}
+.aging-bar {
+  border-radius: 4px;
+  display: flex;
+  height: 5px;
+  background: var(--line);
+  overflow: hidden;
+}
+.aging-bar div:first-child {
+  background: var(--t-color-orange9);
+}
+.aging-bar div:last-child {
+  background: var(--line);
+}
+.aging-group:last-child .aging-bar div:first-child {
+  background: var(--t-color-green7);
+}
+.aging-group:last-child .aging-bar div:last-child {
+  background: var(--t-color-green9);
+}
+
+.books .layout .cash-controls {
+  align-items: end;
+  margin: 12px 0 16px;
+}
+.books .cash-controls .document-summary {
+  flex: 1;
+  flex-wrap: wrap;
+}
+.books .cash-controls .books-filter {
+  width: 145px;
+}
+.books .layout .balance h2 {
+  font-size: 22px;
+  font-weight: 550;
+  margin: 3px 0 0;
+}
+.books .layout .filters {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  margin: 12px 0 20px;
+  flex-wrap: wrap;
+}
+.books .layout .filters label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 5px;
+  min-width: 135px;
+}
+.books .layout .report {
+  padding: 0;
+}
+.report-company {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  margin: 25px 0 6px;
+}
+.books .layout .report-paper > h2 {
+  text-align: center;
+  font-size: 23px;
+  font-weight: 550;
+}
+.books .report-paper > h2 + p {
+  text-align: center;
+  margin: 6px 0 24px;
+  color: var(--muted);
+}
+.books .report-paper > .filters {
+  background: var(--subtle);
+  border-block: 1px solid var(--line);
+  padding: 14px;
+}
+.books .report-paper > div:not(.report-company):not(.filters),
+.books .report-paper > table,
+.books .report-paper > details {
+  max-width: 850px;
+  margin-inline: auto;
+}
+.books .report-paper .line {
+  padding: 10px 16px;
+  min-height: 38px;
+  border-color: var(--line);
+}
+.books .report-paper h3 {
+  padding: 9px 12px;
+  margin: 0;
+  background: var(--subtle);
+  border-top: 1px solid var(--line);
+}
+.books .report-paper .line.total {
+  background: var(--canvas);
+  border-top: 1px solid var(--muted);
+  font-weight: 550;
+}
+.books .report-paper > .line.total {
+  border-bottom: 3px double var(--muted);
+}
+.reconcile-totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 20px 14px;
+  background: var(--subtle);
+  border-block: 1px solid var(--line);
+  gap: 20px;
+}
+.reconcile-totals strong {
+  font-weight: 600;
+  font-size: 20px;
+}
+.reconcile-totals small {
+  margin-top: 5px;
+}
+.reconcile-totals div:last-child {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.books .reconcile-sheet footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--canvas);
+  margin: 0;
+  padding: 12px;
+  z-index: 1;
+  gap: 20px;
+  font-weight: 600;
+}
+.books .layout .import-review > .between:first-child {
+  background: var(--subtle);
+  border: 1px solid var(--line);
+  padding: 15px 18px;
+  border-radius: 6px;
+}
+.books .import-review > .between h2 {
+  font-size: 17px;
+}
+.books .import-review .import-meta span:first-child {
+  color: var(--green);
+  font-weight: 600;
+}
+.books .layout .file-list button {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+.books .layout .original > button {
+  min-height: 40px;
+  border-color: var(--line);
+}
+.books .layout .original > button b {
+  color: var(--blue);
+}
+.books .layout .import-review .sample {
+  font-size: 11px;
+}
+.books .layout dialog:has(> .transaction-sheet) {
+  width: 100%;
+  max-width: 100vw;
+  height: 100%;
+  max-height: 100vh;
+  border: 0;
+  border-radius: 0;
+  padding: 0 26px;
+}
+.books .layout dialog:has(> .transaction-sheet) .dialogTitle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--subtle);
+  padding: 16px 24px;
+  margin: 0 -26px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.books .transaction-sheet footer,
+.books .inv-bottom {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 22px;
+  background: var(--canvas);
+  border-top: 1px solid var(--line);
+
+  z-index: 1;
+}
+.books .transaction-sheet footer {
+  margin-inline: -26px;
+}
+
+@media (max-width: 700px) {
+  .aging {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .books:not(.widget) .layout > main {
+    padding-inline: 10px;
+  }
+}
+.books .layout .documents-toolbar {
+  display: grid;
+  margin: 0 0 16px;
+  grid-template-columns:
+    repeat(3, minmax(110px, 155px)) minmax(135px, 195px)
+    1fr;
+  gap: 10px;
+  align-items: end;
+}
+.books [data-section="Bills"] .documents-toolbar {
+  grid-template-columns:
+    repeat(2, minmax(125px, 170px)) minmax(146px, 205px)
+    1fr;
+}
+.books .layout .documents-toolbar .record-search {
+  width: 100%;
+}
+.books .layout .documents-toolbar .record-search input {
+  min-height: 28px;
+}
+.books .layout .document-actions {
+  display: flex;
+  align-items: stretch;
+  justify-self: end;
+}
+.books .document-actions > button[aria-haspopup="menu"] {
+  border-inline-start: 1px solid rgb(255 255 255 / 35%);
+}
+.books [role="menu"][aria-label="More transaction types"] {
+  padding: 4px;
+  box-sizing: border-box;
+}
+.books [role="menu"][aria-label="More transaction types"] [role="menuitem"] {
+  padding-inline: 10px;
+  border-radius: 5px;
+}
+.books .layout .transaction-sheet {
+  min-height: calc(100% - 84px);
+  display: flex;
+  flex-direction: column;
+}
+.books .layout .transaction-sheet footer {
+  margin-top: auto;
+}
+@media (max-width: 815px) {
+  .books .layout .documents-toolbar,
+  .books [data-section="Bills"] .documents-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .books .layout .document-actions {
+    grid-column: -2/-1;
+  }
+}
+@media (max-width: 545px) {
+  .books .layout .documents-toolbar,
+  .books [data-section="Bills"] .documents-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .books .layout .document-actions {
+    grid-column: 1/-1;
+  }
+}
+.books .document .line .payment-reference {
+  margin-left: 0;
+  padding-right: 12px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.books .document-actions[data-attached] > button[aria-haspopup="menu"] {
+  border-start-end-radius: 8px !important;
+  border-end-end-radius: 8px !important;
+  box-shadow: inset 1px 0 rgb(255 255 255 / 30%) !important;
+}
+.books .document-actions > button[data-popup-open][data-color="accent"] {
+  background-color: var(--ownbook-coral) !important;
+}

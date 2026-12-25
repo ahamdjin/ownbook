@@ -1,0 +1,21 @@
+[submodule "upstream/dlt-quickbooks"]
+	path = upstream/dlt-quickbooks
+	url = https://github.com/jpig18/dlt-quickbooks.git
+[submodule "upstream/qbd-exporter"]
+	path = upstream/qbd-exporter
+	url = https://github.com/teich/qbd-exporter.git
+[submodule "upstream/xerotrust"]
+	path = upstream/xerotrust
+	url = https://github.com/cjw296/xerotrust.git
+[submodule "upstream/python-accounting"]
+	path = upstream/python-accounting
+	url = https://github.com/ekmungai/python-accounting.git
+[submodule "upstream/django-ledger"]
+	path = upstream/django-ledger
+	url = https://github.com/arrobalytics/django-ledger.git
+[submodule "upstream/beancount"]
+	path = upstream/beancount
+	url = https://github.com/beancount/beancount.git
+[submodule "upstream/twenty"]
+	path = upstream/twenty
+	url = https://github.com/twentyhq/twenty.git

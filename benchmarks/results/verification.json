@@ -1,0 +1,50 @@
+{
+  "beancount": {
+    "journals": 100000,
+    "postings": 200000,
+    "months": 60,
+    "signed_cents": {
+      "Assets:Receivable": 1500000,
+      "Income:Services": -1354095000,
+      "Liabilities:SalesTax": 0,
+      "Assets:Bank": 1131456000,
+      "Expenses:Supplies": 221139000,
+      "Liabilities:Payable": 0
+    },
+    "raw_sha256": "7600516fc69c1fd3d8d41a3c50990c50d64c4ef9ce2688ade9cff4e4c918d033",
+    "tax_account_case_changes": 0,
+    "mapped_sha256": "7600516fc69c1fd3d8d41a3c50990c50d64c4ef9ce2688ade9cff4e4c918d033"
+  },
+  "python-accounting": {
+    "journals": 100000,
+    "postings": 200000,
+    "months": 60,
+    "signed_cents": {
+      "Income:Services": -1354095000,
+      "Assets:Receivable": 1500000,
+      "Liabilities:SalesTax": 0,
+      "Assets:Bank": 1131456000,
+      "Liabilities:Payable": 0,
+      "Expenses:Supplies": 221139000
+    },
+    "raw_sha256": "44ead6e9106142901503dccb1c0d6b188381c148f796b541425a150cfce0e9d3",
+    "tax_account_case_changes": 20000,
+    "mapped_sha256": "7600516fc69c1fd3d8d41a3c50990c50d64c4ef9ce2688ade9cff4e4c918d033"
+  },
+  "django-ledger": {
+    "journals": 100000,
+    "postings": 200000,
+    "months": 60,
+    "signed_cents": {
+      "Assets:Receivable": 1500000,
+      "Income:Services": -1354095000,
+      "Liabilities:SalesTax": 0,
+      "Assets:Bank": 1131456000,
+      "Expenses:Supplies": 221139000,
+      "Liabilities:Payable": 0
+    },
+    "raw_sha256": "7600516fc69c1fd3d8d41a3c50990c50d64c4ef9ce2688ade9cff4e4c918d033",
+    "tax_account_case_changes": 0,
+    "mapped_sha256": "7600516fc69c1fd3d8d41a3c50990c50d64c4ef9ce2688ade9cff4e4c918d033"
+  }
+}

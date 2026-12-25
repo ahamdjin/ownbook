@@ -1,0 +1,21 @@
+{
+  "name": "ownbook-local",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test shared/*.test.mjs",
+    "build": "npm run typecheck && npm test && NODE_PATH=./node_modules esbuild app.tsx --bundle --minify --loader:.woff2=file --outdir=dist && cp mark.svg dist/"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.64.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "twenty-ui": "2.70.0",
+    "typescript": "7.0.2"
+  }
+}

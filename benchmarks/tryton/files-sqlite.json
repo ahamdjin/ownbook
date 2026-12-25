@@ -1,0 +1,26 @@
+{
+  "archive_sha256": "d4ab450199da6e513df2b8738de8bb89e32ab5be6af88911a2ec76a3415a4174",
+  "custom_fields_preserved_in_archive": 3,
+  "files": {
+    "Estimate-10.pdf": {
+      "sha256": "13f27db4270e28eafe85b87f53ff1310385f0314bcf0e9c9a2012fc23f603610",
+      "target": "company.company"
+    },
+    "Invoice-10.pdf": {
+      "sha256": "29cfb1083dc2d9a59fbd1f370545ed9eb5e582188a7b9670a35556ef397805d5",
+      "target": "account.invoice"
+    },
+    "Invoice-11.pdf": {
+      "sha256": "4ff9ec9c165847d60aa7b999c8025907425e975a41d27d2e122c732f1bd3efe4",
+      "target": "account.invoice"
+    },
+    "Payment-12.pdf": {
+      "sha256": "3040d07832b4cd59ba6466648f1f350ac3ab7d055cab26d3f07e6920b2115482",
+      "target": "account.statement"
+    },
+    "scan.png": {
+      "sha256": "db69bba2e27abd54a52c8999a335ec8ff36c339a956ecb56e73d107afa1104de",
+      "target": "account.invoice"
+    }
+  }
+}

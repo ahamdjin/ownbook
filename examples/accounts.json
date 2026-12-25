@@ -1,0 +1,10 @@
+{
+  "Checking": "BANK",
+  "Owner equity": "EQUITY",
+  "Accounts receivable": "RECEIVABLE",
+  "Consulting income": "OPERATING_REVENUE",
+  "Equipment": "NON_CURRENT_ASSET",
+  "Freight": "OPERATING_EXPENSE",
+  "Accounts payable": "PAYABLE",
+  "Rent": "OPERATING_EXPENSE"
+}

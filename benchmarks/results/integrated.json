@@ -1,0 +1,18 @@
+{
+  "snapshot": "cfe0d6750514d6057de3eba90b2f4b5a05ca684a0bd0368fa7da08b64856ad97",
+  "journals": 2000,
+  "source_lines": 4000,
+  "ledger_postings": 4000,
+  "accounts": 2,
+  "debits_usd": "20500.00",
+  "credits_usd": "20500.00",
+  "beancount_checked": true,
+  "build_with_audit_s": 4.6573,
+  "initial_audit_s": 0.1509,
+  "median_audit_s": 0.064,
+  "book_bytes": 1523712,
+  "files": [
+    "archive.sqlite",
+    "book.sqlite"
+  ]
+}

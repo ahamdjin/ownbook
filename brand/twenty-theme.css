@@ -1,0 +1,54 @@
+/* Same light-mode aliases in Twenty and every accounting frame. */
+html.light {
+  --t-background-primary: var(--ownbook-background) !important;
+  --t-background-secondary: var(--ownbook-wash) !important;
+  --t-background-tertiary: var(--ownbook-background) !important;
+  --t-background-sidebar: var(--ownbook-background) !important;
+  --t-border-color-light: var(--ownbook-line) !important;
+  --t-font-color-primary: var(--ownbook-text) !important;
+  --t-font-color-secondary: var(--ownbook-secondary) !important;
+  --t-font-color-tertiary: var(--ownbook-muted) !important;
+  --t-accent-accent9: var(--ownbook-primary) !important;
+  --t-accent-accent10: var(--ownbook-deep-emerald) !important;
+  --t-accent-accent11: var(--ownbook-deep-emerald) !important;
+  --t-accent-accent3: var(--ownbook-soft-mint) !important;
+}
+
+/* Native solid accent actions only. Neutral, danger, disabled and loading
+   controls retain their own Twenty treatment. */
+html:is(.light,.dark) :is(button,a)[data-variant="solid"][data-color="accent"]:not(:disabled,[data-disabled],[aria-disabled="true"],[data-loading]) {
+  background-color: var(--ownbook-coral);
+  color: var(--ownbook-surface);
+  border-color: transparent;
+  box-shadow: none;
+}
+html:is(.light,.dark) :is(button,a)[data-variant="solid"][data-color="accent"]:not(:disabled,[data-disabled],[aria-disabled="true"],[data-loading]):is(:hover,:active) {
+  background-color: var(--ownbook-burnt);
+}
+html:is(.light,.dark) :is(button,a)[data-variant="solid"][data-color="accent"]:focus-visible {
+  outline: 2px solid var(--t-font-color-primary);
+  outline-offset: 2px;
+}
+/* Align inline children only. Twenty supplies its own separate icon slots. */
+html:is(.books,.ledger-preferences) button[data-variant] > span > span:not([aria-hidden]):has(> svg):not(:has(> div)) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* Financial semantics serve both native cells and the book frames. */
+html:is(.light, .dark) {
+  --ownbook-received: var(--t-color-green11, var(--ownbook-primary));
+  --ownbook-spent: var(--t-color-red11, #c64343);
+  --ownbook-collect: var(--t-color-blue11, #305acc);
+  --ownbook-pay: var(--t-color-orange11, #a44b09);
+}
+[data-bank-tone], [data-bank-tone] * { color: var(--bank-tone) !important; }
+[data-bank-tone="green"] { --bank-tone: var(--ownbook-received); }
+[data-bank-tone="red"] { --bank-tone: var(--ownbook-spent); }
+[data-bank-tone="orange"] { --bank-tone: var(--ownbook-pay); }
+[data-bank-tone="blue"] { --bank-tone: var(--ownbook-collect); }
+[data-ownbook-inline]:focus-visible {
+  outline: 2px solid var(--t-accent-accent9);
+  outline-offset: -2px;
+}

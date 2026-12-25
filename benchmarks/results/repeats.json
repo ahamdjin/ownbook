@@ -1,0 +1,26 @@
+{
+  "python-accounting": {
+    "post_s": [
+      4.205,
+      4.015,
+      4.075
+    ],
+    "median_s": 4.075
+  },
+  "django-ledger": {
+    "post_s": [
+      6.856,
+      6.99,
+      6.915
+    ],
+    "median_s": 6.915
+  },
+  "beancount": {
+    "post_s": [
+      0.066,
+      0.068,
+      0.066
+    ],
+    "median_s": 0.066
+  }
+}

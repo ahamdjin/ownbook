@@ -1,0 +1,19 @@
+Python Accounting
+211 passed, 3 skipped in 15.90s
+Django Ledger
+Ran 349 tests in 102.431s
+
+OK (skipped=1)
+Destroying test database for alias 'default'...
+Found 349 test(s).
+System check identified no issues (0 silenced).
+Beancount
+1110 passed, 21 skipped, 2 xfailed, 34 subtests passed in 6.23s
+LedgerArchive
+Ran 10 tests in 0.970s
+
+OK
+upstream/dlt-quickbooks 569b78eaa1aeb16e18249d9204406e5fe9847dfe
+upstream/qbd-exporter 9e0f29948a122a586a20aec6ec933cf1541a45ba
+upstream/xerotrust 12aa08fc07476c980efa578157661aeb25f95e5a
+Python imports OK. Desktop verification requires the Windows build.

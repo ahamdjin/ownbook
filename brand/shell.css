@@ -1,0 +1,70 @@
+html.light #root :is(div,aside):has(#scroll-wrapper-scroll-wrapper-navigation-drawer):not(:has(iframe)),
+html.light #root :is(div,aside):has(a.navigation-drawer-item[href="/settings/profile"]):not(:has([data-page-surface="main"])):not(:has(iframe)) {
+  background-color:var(--ownbook-background);
+}
+html.light #root .navigation-drawer-item:is([data-book-active], [aria-current="page"]) {
+  background:color-mix(in srgb,var(--ownbook-primary) 15%,var(--ownbook-background));
+}
+/* Retain Twenty's workspace trigger, hover state and chevron. */
+/* Leave room for the native collapse button while using the spare header gap. */
+#root [data-testid="workspace-dropdown"]:has(> [data-company][aria-hidden="false"]) {
+  max-width:calc(100% + 16px);
+  gap:5px;
+}
+/* Keep uploaded Twenty workspace images. Replace only the generic fallback. */
+[data-testid="workspace-dropdown"][data-initials] > [data-shape="square"]:not(:has(img:not([src*="placeholder-images/workspaces/"]))) {
+  display:none;
+}
+[data-testid="workspace-dropdown"][data-initials]:not(:has(img:not([src*="placeholder-images/workspaces/"])))::before {
+  content:attr(data-initials);
+  display:grid;
+  place-items:center;
+  flex:0 0 20px;
+  height:20px;
+  background:var(--ownbook-primary);
+  color:white;
+  border-radius:4px;
+  font-size:10px;
+  font-weight:600;
+}
+[data-testid="workspace-dropdown"] > [data-company][aria-hidden="false"] {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  display:block;
+  font-size:var(--t-font-size-md);
+  font-weight:500;
+  color:var(--t-font-color-primary);
+}
+[data-testid="workspace-dropdown"] > [data-company][aria-hidden="false"]::before {
+  content:attr(data-company);
+}
+[data-testid="workspace-dropdown"] > [data-company] > span {
+  display:none;
+}
+@media (min-width: 850px) {
+  html:is(.light,.dark) #root [data-page-surface="main"] div:has(> [data-click-outside-id="page-action-container"]) {
+    margin:8px 8px 0;
+    border:1px solid var(--t-border-color-light);
+    border-radius:8px;
+    padding-inline:8px;
+    box-sizing:border-box;
+    width:auto;
+    height:40px;
+    min-height:40px;
+    flex-basis:40px;
+  }
+}
+
+/* White record rows and mint headers across native saved views.
+   Keep focus and selection states under Twenty's control. */
+html.light [id^="record-table-"] [data-testid^="row-id-"] {
+  --t-background-primary:var(--ownbook-surface);
+}
+html.light [id^="record-table-"] [data-active="false"][data-focused="false"]:not(:hover,:has(input:checked,[aria-checked="true"])) > [class*="record-table-column-field-"]:not([aria-selected="true"]) {
+  background-color:var(--ownbook-surface);
+}
+html.light [id^="scroll-wrapper-settings-page-container-"] {
+  --t-background-primary:var(--ownbook-wash);
+}

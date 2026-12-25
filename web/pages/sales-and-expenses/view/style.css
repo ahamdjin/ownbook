@@ -1,0 +1,57 @@
+.books .transaction-controls,
+.books .transaction-pages,
+.books .transaction-pages label,
+.books .transaction-reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.books .transaction-controls {
+  align-items: flex-end;
+  margin-left: auto;
+}
+.books .transaction-controls button[aria-expanded="true"] {
+  color: var(--blue);
+  background: var(--selected);
+}
+.books .layout .cash-controls:has(.transaction-controls) {
+  align-items: center;
+  gap: 10px 18px;
+}
+.books .layout .cash-controls .document-summary {
+  gap: 8px clamp(14px, 2.6vw, 36px);
+  flex: 1 1 auto;
+}
+.books .transaction-reset {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.books .transaction-range {
+  padding: 8px;
+  display: grid;
+  gap: 10px;
+}
+.books .transaction-range label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.books .transaction-pages {
+  justify-content: flex-end;
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.books .transaction-pages span {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.books .transaction-pages .ledger-picker {
+  width: 76px;
+}
+.books .transaction-reset button {
+  max-width: 100%;
+  overflow: hidden;
+}

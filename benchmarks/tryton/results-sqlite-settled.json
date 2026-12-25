@@ -1,0 +1,69 @@
+{
+  "backend": "sqlite",
+  "documents": {
+    "B1": {
+      "remaining": "0.00",
+      "status": "paid"
+    },
+    "I1": {
+      "remaining": "0.00",
+      "status": "paid"
+    },
+    "I2": {
+      "remaining": "1849.99",
+      "status": "posted"
+    }
+  },
+  "fixture": "9d971d58a0df560dbbde454f62d6dc7b5ce8355b5cd0f29821de8ab3d3a68247",
+  "imbalance_probe_rolled_back": true,
+  "journal_lines": 16,
+  "modules": [
+    "account",
+    "account_asset",
+    "account_credit_limit",
+    "account_dunning",
+    "account_invoice",
+    "account_invoice_correction",
+    "account_invoice_history",
+    "account_invoice_stock",
+    "account_payment",
+    "account_product",
+    "account_statement",
+    "bank",
+    "company",
+    "country",
+    "currency",
+    "party",
+    "product",
+    "purchase",
+    "sale",
+    "stock"
+  ],
+  "one_cent_imbalance": "accepted within transaction",
+  "posted_moves": 7,
+  "reports": {
+    "account.general_ledger": "odt",
+    "account.invoice": "odt",
+    "account.move.general_journal": "odt",
+    "account.trial_balance": "odt"
+  },
+  "trytond": "8.0.17",
+  "verified_balances": {
+    "2026-01-31": {
+      "AP": "-950.00",
+      "AR": "4500.00",
+      "Checking": "0.00",
+      "Design": "-4500.00",
+      "Freight": "50.00",
+      "Materials": "900.00"
+    },
+    "2026-03-31": {
+      "AP": "-150.00",
+      "AR": "3349.99",
+      "Checking": "2700.01",
+      "Design": "-6850.00",
+      "Freight": "50.00",
+      "Materials": "900.00"
+    }
+  }
+}

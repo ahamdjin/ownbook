@@ -1,0 +1,211 @@
+dialog.cf-dialog[open] {
+  width: min(560px, 94vw);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 20px 24px 0;
+  background: var(--subtle);
+  color: var(--ink);
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-dialog);
+  text-align: left;
+}
+.cf-dialog::backdrop {
+  background: var(--overlay);
+}
+.cf-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.cf-head {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+.cf-dialog h2,
+.cf-dialog h3,
+.cf-inputs h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cf-dialog h2 {
+  font-size: 20px;
+}
+.cf-dialog p,
+.cf-dialog small,
+.cf-intro,
+.cf-inputs small,
+.cf-inputs p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin: 3px 0;
+}
+.cf-dialog .cf-empty {
+  padding: 32px 0 24px;
+  max-width: 400px;
+}
+.cf-dialog .cf-intro {
+  margin-bottom: 12px;
+}
+.cf-dialog .cf-record {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.cf-dialog form,
+.cf-inputs,
+.cf-dialog .cf-flags {
+  display: grid;
+  gap: 15px;
+}
+.cf-dialog .cf-flags {
+  gap: 10px;
+}
+.cf-dialog fieldset {
+  padding: 12px 14px 16px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.cf-dialog legend {
+  padding: 0 5px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.cf-grid,
+.cf-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.cf-dialog label:not(.cf-check),
+.cf-inputs .cf-grid label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+}
+.cf-dialog label.cf-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.4;
+  font-size: 13px;
+}
+.cf-dialog .cf-check input:not([aria-hidden]) {
+  margin: 0;
+  height: 16px;
+  width: 16px;
+  accent-color: var(--action);
+  flex-shrink: 0;
+}
+.cf-dialog input:not([type="checkbox"]),
+.cf-dialog textarea,
+.cf-dialog .ledger-picker,
+.cf-inputs .cf-grid :is(input, .ledger-picker) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 5px;
+  background: var(--subtle);
+  border: 1px solid var(--t-border-color-strong);
+  color: var(--ink);
+  font-size: 14px;
+  padding: 7px 9px;
+}
+.cf-dialog .ledger-picker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cf-dialog footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  background: var(--subtle);
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  margin-top: 10px;
+}
+dialog.cf-dialog button.link {
+  color: var(--blue);
+}
+.cf-dialog [role="alert"] {
+  color: var(--out);
+}
+.cf-inputs {
+  padding: 12px 0;
+}
+.cf-inputs .cf-line h3 {
+  font-size: 14px;
+}
+.cf-values {
+  margin: 12px 0;
+  gap: 10px 16px;
+}
+.cf-values > div {
+  display: grid;
+  gap: 3px;
+  break-inside: avoid;
+}
+.cf-values span {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+.cf-values strong {
+  font-weight: 550;
+  white-space: pre-wrap;
+}
+.cf-paper {
+  margin: 12px 0 16px;
+  font-size: inherit;
+}
+@media (max-width: 520px) {
+  .cf-grid,
+  .cf-values {
+    grid-template-columns: 1fr;
+  }
+  .cf-line {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .cf-private,
+  .cf-inputs,
+  dialog.cf-dialog {
+    display: none !important;
+  }
+}
+.books .cf-inputs .cf-grid label span small.cf-print-note {
+  display: inline;
+  font-size: 12px;
+  margin: 0;
+  font-weight: 400;
+}
+.books .cf-inputs .cf-grid {
+  align-items: end;
+}
+.books .cf-dialog .ledger-picker [data-placeholder] {
+  color: var(--ink);
+}
+.books .layout td.cf-cell {
+  max-width: 240px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

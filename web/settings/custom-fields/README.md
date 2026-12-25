@@ -1,0 +1,9 @@
+# Custom fields
+
+Open `/settings/custom-fields` in Twenty.
+
+FieldManager manages field definitions and PDF visibility. It also serves the inline workflow when editing a document. [definitions.ts](definitions.ts) reads fieldScopes from the [workspace registry](../../../twenty/workspace.json). The host accepts those same keys from book frames. The [workspace tests](../../../test_shared_workspace.py) check every key against the book writer. Imported types outside that set retain their saved values. [values.tsx](values.tsx) supplies FieldInputs, FieldValues, preview and contact reset logic. Changes use the customField action. Check saved values in a reopened invoice, its PDF and a CSV export.
+
+[Source](index.tsx)
+
+[entries.ts](entries.ts) resolves saved definition IDs for transaction columns, search, filters, grouping and CSV. Source lines, journal lines and report rows stay on the original transaction. Different values under one ID retain their source positions in one cell, so no posting is multiplied. Document editors and PDF rendering continue to use the saved document snapshot.

@@ -1,0 +1,17 @@
+trytond==8.0.17
+proteus==8.0.0
+trytond-account==8.0.*
+trytond-account-invoice==8.0.*
+trytond-account-payment==8.0.*
+trytond-account-statement==8.0.*
+trytond-account-invoice-history==8.0.*
+trytond-account-invoice-correction==8.0.*
+trytond-account-dunning==8.0.*
+trytond-account-credit-limit==8.0.*
+trytond-account-asset==8.0.*
+trytond-account-invoice-stock==8.0.*
+trytond-sale==8.0.*
+trytond-purchase==8.0.*
+psycopg[binary,pool]>=3.2,<4
+
+trytond-account-statement-rule==8.0.*

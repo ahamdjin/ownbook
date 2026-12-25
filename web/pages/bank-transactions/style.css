@@ -1,0 +1,55 @@
+.books .bank-register > .between:first-child {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.books .bank-register > .between > label {
+  width: min(255px, 100%);
+  margin: 0;
+}
+.bank-activity {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 4vw, 55px);
+}
+.bank-activity strong {
+  display: block;
+  font-weight: 550;
+  font-size: 18px;
+  margin-top: 5px;
+  color: var(--in);
+}
+.bank-activity > div + div strong {
+  color: var(--out);
+}
+
+.books .layout .bank-register .balance h2 {
+  font-size: 18px;
+  font-weight: 550;
+}
+.books .layout .bank-register .filters {
+  gap: 10px;
+  margin: 12px 0;
+}
+.books .layout .bank-register .filters label {
+  flex: 0 1 165px;
+  min-width: 0;
+}
+.books .layout .bank-register .filters label:has(input[type="search"]) {
+  flex: 1 1 160px;
+}
+.books .layout .bank-register .filters input {
+  width: 100%;
+}
+.books .layout .bank-register .link {
+  color: var(--blue);
+}
+.books .layout .bank-register .outline svg {
+  margin-right: 4px;
+}
+@media (max-width: 700px) {
+  .books .layout .bank-register .between:first-child > label {
+    width: 100%;
+  }
+}

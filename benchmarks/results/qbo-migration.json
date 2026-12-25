@@ -1,0 +1,38 @@
+{
+  "snapshot": "931524f7c5338f4bb12b99848f8d2f70fd7ccb71597693e17457f0eb66400e5a",
+  "journals": 1004,
+  "source_lines": 2009,
+  "ledger_postings": 2010,
+  "accounts": 6,
+  "debits_usd": "12110.00",
+  "credits_usd": "12110.00",
+  "beancount_checked": true,
+  "capture": "566c1312b4e2ba1973e94af46309bf6c05c9fa4846680bc55bd9b3a32a92aede",
+  "company": "Northline",
+  "realm": "123",
+  "environment": "sandbox",
+  "period": [
+    "2026-01-01",
+    "2026-12-31"
+  ],
+  "basis": "Accrual",
+  "documents": 1004,
+  "allocations": 3,
+  "open_invoices_usd": "3359.98",
+  "open_bills_usd": "150.00",
+  "unapplied_payments_usd": "0.00",
+  "scope": "Period journal, invoices, payments, bills and bill payments",
+  "excluded": [
+    "Attachments",
+    "Payroll",
+    "Historical deletions",
+    "Opening balances outside period"
+  ],
+  "status": "Verified USD journal and document links",
+  "test_data": "Synthetic QBO responses only",
+  "invoices": 1001,
+  "replay_byte_identical": true,
+  "book_bytes": 888832,
+  "capture_seconds": 0.29,
+  "migration_seconds": 3.108
+}

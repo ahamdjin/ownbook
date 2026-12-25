@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>OwnBook · Journal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#182d2b;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header{background:#142f2c;color:white;padding:19px 6%;display:flex;align-items:center;gap:12px}header strong{font-size:18px}
+svg{width:28px}header span{margin-left:auto;color:#c0e7d7;font-size:13px}
+main{max-width:1180px;margin:auto;padding:40px 5%}h1{font:normal clamp(30px,4vw,44px) Georgia;margin:0 0 8px}
+p,small{color:#536662;margin:0}section{margin:28px 0;background:white;border:1px solid #d8e0da;border-radius:12px;overflow:hidden}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);padding:22px;gap:18px}
+#stats b{display:block;font-size:22px;font-weight:550}
+#checks{background:#e2f3e8;color:#16563c;padding:14px 22px;font-size:14px}
+summary{cursor:pointer}#checks p{margin-top:10px;color:#234c3e}code{overflow-wrap:anywhere}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:32px 0 12px}h2{font-size:21px;margin:0}
+input{padding:11px 14px;border:1px solid #b9c9c2;border-radius:8px;width:min(340px,100%);font:inherit}
+#list{margin-top:0}.row{display:grid;grid-template-columns:1fr 1.25fr 2fr 1fr;align-items:center;padding:16px 20px;gap:12px}
+#list details{border-top:1px solid #e4e9e5}summary:hover,.row:hover,details[open] .row{background:#eff7f3}
+.head{font-weight:600;color:#51645d;background:#f9faf8;font-size:13px;padding-block:11px}
+.row span:last-child,td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}
+.row small{display:block}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e0e7e3}
+.detail{overflow:auto;padding:12px 22px 24px;background:#fafbf9}.detail p{margin-bottom:8px}
+#empty{padding:20px}footer{color:#50605c;font-size:13px}summary:focus-visible,input:focus-visible{outline:3px solid #248369;outline-offset:-3px}
+@media(max-width:700px){#stats,.row{grid-template-columns:1fr 1fr}.head{display:none}nav{align-items:start;flex-direction:column}.row span:nth-child(2){text-align:right}#stats b{font-size:18px}header span{font-size:11px}main{padding-top:25px}}
+</style>
+<header><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="#91e2ba" stroke-width="2"><rect x="4" y="3" width="24" height="26" rx="4"/><path d="M11 3v26M16 11h7m-7 6h7"/></svg><strong>OwnBook</strong><span>Offline · Read only</span></header>
+<main><h1 id="company"></h1><p id="dates"></p><section><div id="stats"></div><details id="checks"><summary>✓ Journal balanced and account movements matched</summary>
+<p id="scope"></p><p>Snapshot SHA-256</p><code id="hash"></code></details></section>
+<nav><h2>Journal <small id="count" aria-live="polite"></small></h2><input type="search" id="query" placeholder="Search names, accounts, memos…" aria-label="Search journal"></nav>
+<section id="list"><div class="row head"><span>Date</span><span>Transaction</span><span>Contact</span><span>Amount (USD)</span></div><p id="empty" hidden>No matching transactions.</p></section>
+<footer>Checks cover the supplied journal and controls only. Unexported records, attachments and payment links remain unverified.</footer></main>
+<script>
+const [key,c,rows]=/*SNAPSHOT*/;
+const el=id=>document.getElementById(id);
+function add(parent,tag,value='',cls=''){const node=document.createElement(tag);node.textContent=value;node.className=cls;parent.append(node);return node}
+const money=n=> (BigInt(n)/100n).toLocaleString('en-US')+'.'+String(BigInt(n)%100n).padStart(2,'0');
+const sum=(items,i)=>items.reduce((total,r)=>total+BigInt(r[i]),0n);
+el('company').textContent=c.company;
+el('dates').textContent=c.from+'  –  '+c.through+'   ·   USD';
+el('scope').textContent='Checked transaction and line counts, balanced entries and net movements across '+Object.keys(c.movement).length+' accounts against supplied controls.';
+el('hash').textContent=key;
+const groups=new Map();
+for(const r of rows){if(!groups.has(r[1]))groups.set(r[1],[]);groups.get(r[1]).push(r)}
+for(const [label,value] of [['Transactions',groups.size],['Journal lines',rows.length],['Total debits','$'+money(sum(rows,8))],['Total credits','$'+money(sum(rows,9))]]){
+const box=add(el('stats'),'div');add(box,'small',label);add(box,'b',value)}
+const cards=[];
+for(const lines of [...groups.values()].sort((a,b)=>b[0][2].localeCompare(a[0][2]))){
+const [,id,date,kind,ref,name,memo]=lines[0],card=add(el('list'),'details'),s=add(card,'summary','','row');
+add(s,'span',date);add(add(s,'span',kind),'small',ref);add(add(s,'span',name||'—'),'small',memo);
+add(s,'span','$'+money(sum(lines,8))+'  ›');
+const div=add(card,'div','','detail');add(div,'p','Transaction '+id+' · '+lines.length+' lines');
+const table=add(div,'table'),head=add(table,'tr');
+for(const title of ['Row','Account','Memo','Debit','Credit'])add(head,'th',title);
+for(const l of lines){const tr=add(table,'tr');for(const v of [l[0],l[7],l[6],l[8]?money(l[8]):'—',l[9]?money(l[9]):'—'])add(tr,'td',v)}
+cards.push([card,lines.flat().join(' ').toLowerCase()])}
+function filter(){let n=0;for(const [card,txt] of cards){card.hidden=!txt.includes(el('query').value.trim().toLowerCase());if(!card.hidden)n++}el('count').textContent='('+n+')';el('empty').hidden=n!==0}
+el('query').oninput=filter;filter();
+</script></html>

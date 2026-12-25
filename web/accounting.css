@@ -1,0 +1,450 @@
+/* One theme for Settings, ledger screens and dashboard widgets. */
+html.books,
+html.ledger-preferences {
+  --ink: var(--t-font-color-primary);
+  --muted: var(--t-font-color-secondary);
+  --canvas: var(--t-background-primary);
+  --bg: var(--canvas);
+  --subtle: var(--t-background-secondary);
+  --hover: var(--t-background-transparent-light);
+  --selected: var(--t-background-transparent-medium);
+  --line: var(--t-border-color-medium);
+  --blue: var(--ownbook-collect);
+  --action: var(--t-accent-accent9);
+  --in: var(--ownbook-received);
+  --green: var(--in);
+  --out: var(--ownbook-spent);
+  --due-in: var(--blue);
+  --due-out: var(--ownbook-pay);
+  --grid-color: var(--line);
+  --money-in: var(--t-color-green9);
+  --money-out: var(--t-color-blue9);
+  --shadow-menu: 0 5px 18px #0002;
+  --shadow-dialog: 0 16px 48px #102d432b;
+  --overlay: rgb(0 0 0 / 0.35);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--action);
+}
+html.light {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+.received {
+  --tone: var(--in);
+}
+.spent {
+  --tone: var(--out);
+}
+.collect {
+  --tone: var(--due-in);
+}
+.pay {
+  --tone: var(--due-out);
+}
+.cash-controls,
+.account-toolbar,
+.overview-actions,
+.metric-choice,
+.column-options summary,
+.column-options label,
+.account-toolbar label,
+.metric-choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cash-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.cash-controls .document-summary {
+  gap: clamp(14px, 3.5vw, 48px);
+  padding: 0;
+}
+.cash-controls .document-summary button {
+  padding: 6px 2px 8px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.cash-controls button[aria-pressed="true"] {
+  border-bottom-color: var(--tone);
+}
+.cash-controls .document-summary b,
+.movement,
+.twenty .movement small,
+.twenty .tid i,
+.create-choice svg {
+  color: var(--tone, var(--ink));
+}
+.twenty .tid i {
+  background: color-mix(in srgb, var(--tone, var(--muted)) 11%, transparent);
+}
+.movement small {
+  display: inline;
+  font-size: 11px;
+  font-weight: 450;
+  margin-right: 9px;
+  color: inherit;
+}
+.book-prefix,
+.book-help,
+.chart-note,
+.custom-overview p,
+.create-choice small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.book-help {
+  padding: 12px 0 18px;
+  line-height: 1.6;
+}
+.twenty dialog.action-menu {
+  max-width: 620px;
+}
+.action-menu .create-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: row;
+  padding: 12px;
+  gap: 8px;
+}
+.action-menu .create-groups section {
+  padding: 0 4px;
+  border: 0;
+}
+.action-menu .create-groups section:first-child {
+  --tone: var(--in);
+}
+.action-menu .create-groups section:nth-child(2) {
+  --tone: var(--out);
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.action-menu .create-groups section:last-child {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.action-menu .create-groups h3 {
+  font-size: 12px;
+  color: var(--tone, var(--muted));
+  padding: 5px 8px;
+  font-weight: 550;
+}
+.create-choice {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  padding: 9px 8px;
+  font-size: 13px;
+}
+.create-choice small {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.35;
+  white-space: normal;
+}
+.create-choice svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.account-toolbar {
+  padding: 6px 0 14px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.account-toolbar .record-search {
+  margin-left: auto;
+}
+.account-toolbar label,
+.metric-choice label {
+  flex-direction: row;
+  margin: 0;
+  color: var(--ink);
+  font-weight: 400;
+  cursor: pointer;
+}
+.column-options {
+  position: relative;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.column-options summary {
+  cursor: pointer;
+  font-weight: 500;
+  list-style: none;
+  padding: 6px;
+  border-radius: 6px;
+}
+.column-options summary::-webkit-details-marker {
+  display: none;
+}
+.column-options summary:hover,
+.column-options label:hover,
+.create-choice:hover,
+.metric-choice:hover {
+  background: var(--hover);
+}
+.column-options > div {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  top: 100%;
+  padding: 6px;
+  width: 180px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-menu);
+  background: var(--canvas, white);
+}
+.column-options label {
+  padding: 8px;
+  border-radius: 4px;
+}
+.account-view .scroll button {
+  padding: 0;
+  font-weight: 450;
+}
+.account-view .scroll td {
+  height: 36px;
+}
+.chart-note {
+  padding: 14px 8px;
+  line-height: 1.5;
+}
+.widget .summary-metrics,
+.metrics.summary-metrics {
+  grid-template-columns: repeat(var(--metric-count), minmax(0, 1fr));
+}
+.twenty.widget .custom-overview {
+  padding: 16px 22px 0;
+  height: 100vh;
+  overflow: auto;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.custom-overview h2 {
+  font-size: 16px;
+  font-weight: 550;
+}
+.custom-overview h3 {
+  font-size: 13px;
+  font-weight: 550;
+  margin: 16px 0 6px;
+}
+.custom-overview p {
+  line-height: 1.5;
+  margin: 4px 0;
+}
+.metric-choice {
+  gap: 2px;
+  min-height: 31px;
+  border-radius: 5px;
+  padding: 0 4px;
+}
+.metric-choice label {
+  flex: 1;
+  min-height: 30px;
+}
+.metric-choice label:has(input:disabled:not(:checked)) {
+  color: var(--muted);
+}
+.overview-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  margin: 12px 0;
+}
+.overview-filters label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 12px;
+}
+.overview-filters .ledger-picker {
+  width: 100%;
+}
+.overview-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--canvas);
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+  z-index: 1;
+}
+.overview-actions button:first-child {
+  margin-right: auto;
+}
+@media (max-width: 650px) {
+  .action-menu .create-groups {
+    display: block;
+  }
+  .action-menu .create-groups section:nth-child(2) {
+    border-left: none;
+    padding-left: 4px;
+  }
+
+  html:not(.widget) .movement small {
+    display: block;
+    margin: 0;
+  }
+  .book-prefix {
+    display: none;
+  }
+  .cash-controls .document-summary {
+    gap: 16px;
+  }
+}
+
+.cash-controls .ledger-picker,
+.account-toolbar .ledger-picker {
+  width: 152px;
+  flex: 0 0 152px;
+}
+.twenty .book-selector {
+  gap: 6px;
+}
+.twenty header button[data-variant="ghost"] svg {
+  margin-right: 5px;
+}
+.twenty .movement small {
+  white-space: nowrap;
+}
+.account-view .scroll th button {
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .custom-overview .overview-filters {
+    grid-template-columns: 1fr;
+  }
+  .custom-overview .overview-actions {
+    flex-wrap: wrap;
+  }
+}
+.twenty.widget main.workspaces {
+  padding: 22px;
+}
+.workspace-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.workspaces .row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  padding: 10px 6px;
+  margin: 4px 0;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+.workspaces .row > svg:first-child {
+  margin-left: 0;
+  flex-shrink: 0;
+  color: inherit;
+}
+.workspaces .row:hover {
+  background: var(--hover);
+}
+.workspaces .row svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--in);
+}
+.workspaces footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.workspaces form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.workspaces form label {
+  display: grid;
+  gap: 6px;
+}
+.workspaces [role="alert"] {
+  color: var(--out);
+}
+.workspaces .book-help {
+  margin: 16px 0;
+}
+.source-form pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 15rem;
+  overflow: auto;
+  font-size: 12px;
+}
+
+.workspaces .import-workspace {
+  color: var(--blue);
+}
+.import-binding,
+.copy-check {
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.import-binding {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.import-binding > div {
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}
+.import-binding p,
+.copy-check p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.workspaces form .copy-check label,
+.copy-check label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  line-height: 1.4;
+}
+
+/* Common surfaces for lists, form sheets and the settings editor. */
+html.light.books .layout .scroll tbody tr:not(:hover,[data-picked="true"],:has([role="checkbox"][aria-checked="true"])),
+html.light.books .guided .source-list {
+  background:var(--ownbook-surface);
+}
+html.light.books .layout .scroll thead th {
+  background:var(--ownbook-background);
+  color:var(--ownbook-deep-emerald);
+}
+html.light.ledger-preferences, html.light.books:not(.widget,.document-embed) {
+  --canvas:var(--ownbook-wash);
+}
+html.light.books .document-tools.doc-row {
+  background:var(--ownbook-wash);
+}

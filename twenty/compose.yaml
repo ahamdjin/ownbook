@@ -1,0 +1,106 @@
+name: ledgerarchive-twenty
+x-app: &app
+  image: twentycrm/twenty:v2.70.0
+  restart: "${LEDGER_RESTART:-unless-stopped}"
+  stop_grace_period: 120s
+  volumes:
+    - files:/app/packages/twenty-server/.local-storage
+  environment: &env
+    NODE_PORT: 3000
+    PG_DATABASE_URL: postgres://postgres:${PG_PASSWORD:?}@db:5432/default
+    SERVER_URL: http://127.0.0.1:${LEDGER_PORT:-8325}
+    REDIS_URL: redis://redis:6379
+    STORAGE_TYPE: local
+    APP_SECRET: ${APP_SECRET:?}
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+    TELEMETRY_ENABLED: "false"
+    ANALYTICS_ENABLED: "false"
+    IS_BILLING_ENABLED: "false"
+    IS_EMAIL_VERIFICATION_REQUIRED: "false"
+    EMAIL_DRIVER: logger
+    IS_MULTIWORKSPACE_ENABLED: "false"
+    IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS: "true"
+services:
+  server:
+    <<: *app
+    environment:
+      <<: *env
+      BOOK_PAGES: "${BOOK_PAGES:?Run through twenty/compose}"
+      BOOK_NAVIGATION: "${BOOK_NAVIGATION:?Run through twenty/compose}"
+      BOOK_PAGE: "${BOOK_PAGE:?Run through twenty/compose}"
+      BOOK_INSTALL: "${BOOK_INSTALL:?Run through twenty/compose}"
+      LEDGER_ACCOUNTING_ROUTES: "${LEDGER_ACCOUNTING_ROUTES:?Run through twenty/compose}"
+    # Install the small router adapter in the disposable server container before
+    # Twenty reads its HTML. The upstream image, source and worker stay pristine.
+    command:
+      - sh
+      - -ec
+      - |
+        node - <<'NODE'
+        const fs = require('node:fs');
+        // Browser cookies ignore ports. Namespace the additional local instances
+        // without changing cookie flags, verification or the original workspace.
+        const port = Number(new URL(process.env.SERVER_URL).port);
+        if (port >= 18325 && port < 19325) {
+          const path = 'dist/engine/core-modules/user-session/constants/user-session-cookie-name.constant.js';
+          const src = fs.readFileSync(path, 'utf8');
+          const cookie = "'twenty-session-" + port + "'";
+          if (!src.includes(cookie)) {
+            if (!src.includes("'twenty-session'")) throw Error('Review Twenty session cookie configuration');
+            fs.writeFileSync(path, src.replace("'twenty-session'",cookie));
+          }
+        }
+        const htmlPath = 'dist/front/index.html';
+        const html = fs.readFileSync(htmlPath, 'utf8');
+        const tag = '<script src="/assets/ledger-accounting-routes.js"></script>';
+        if (!html.includes('</head>')) throw Error('Review the Twenty HTML entry point');
+        fs.writeFileSync('dist/front/assets/ledger-accounting-routes.js', process.env.LEDGER_ACCOUNTING_ROUTES);
+        if (!html.includes(tag)) fs.writeFileSync(htmlPath, html.replace('</head>', tag + '</head>'));
+        NODE
+        printf '%s' "$$BOOK_INSTALL" | node -
+        unset LEDGER_ACCOUNTING_ROUTES BOOK_PAGES BOOK_NAVIGATION BOOK_PAGE BOOK_INSTALL
+        exec node dist/main
+    ports:
+      - "127.0.0.1:${LEDGER_PORT:-8325}:3000"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: curl --fail http://localhost:3000/healthz
+      interval: 5s
+      timeout: 5s
+      retries: 45
+  worker:
+    <<: *app
+    command: ["yarn", "worker:prod"]
+    environment:
+      <<: *env
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    depends_on:
+      server: {condition: service_healthy}
+  db:
+    image: postgres:16-alpine
+    restart: "${LEDGER_RESTART:-unless-stopped}"
+    volumes:
+      - database:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?}
+      POSTGRES_DB: default
+    healthcheck:
+      test: pg_isready -U postgres -h localhost -d default
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  redis:
+    image: redis:8-alpine
+    restart: "${LEDGER_RESTART:-unless-stopped}"
+    command: ["--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+volumes:
+  files:
+  database:

@@ -1,0 +1,250 @@
+/* Twenty draws the widget surface, title and edge. Keep the content flush. */
+html.books.widget:is(
+    .widget-summary,
+    .widget-cash,
+    .widget-due,
+    .widget-recent
+  ) {
+  --canvas: var(--t-background-secondary);
+}
+.books.widget .layout .metrics button {
+  padding: 5px 14px;
+}
+.books.widget .layout .metrics strong {
+  letter-spacing: normal;
+  font-weight: 550;
+}
+.books.widget .layout .movement small {
+  color: var(--muted);
+}
+.books.widget .layout .scroll .tid {
+  font-weight: 400;
+}
+.books.widget .layout .scroll .tid small {
+  font-size: 11px;
+}
+.books.widget .layout .scroll :is(td, th) {
+  border-color: var(--line);
+}
+.chart-key {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+html:not(.widget) .chart-key {
+  padding-right: 20px;
+}
+@media (max-width: 665px) {
+  .books.widget .layout .metrics button {
+    padding: 4px 8px;
+  }
+  .books.widget .layout .metrics span svg {
+    display: none;
+  }
+  .books.widget .layout .metrics span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .books.widget .layout .metrics strong {
+    font-size: 15px;
+  }
+  .books.widget .layout .scroll :is(td, th) {
+    padding-inline: 5px;
+  }
+  .books.widget .layout .scroll .tid small {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .books.widget .layout .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .books.widget .layout .metrics button {
+    padding-block: 1px;
+  }
+  .books.widget .layout .metrics strong {
+    margin: 0;
+    font-size: 14px;
+    line-height: 17px;
+  }
+  .books.widget .layout header {
+    padding: 0;
+    margin: 0 8px 4px;
+    min-height: 32px;
+    flex-wrap: nowrap;
+  }
+  .books.widget .layout header .book-selector {
+    min-width: 0;
+    flex-shrink: 1;
+    text-overflow: ellipsis;
+  }
+  .books.widget .layout .scroll td.movement small {
+    display: none;
+  }
+}
+
+/* Overview and document totals share one type scale. Keep figures legible
+   when the drawer or the native inspector narrows a widget. */
+.books .layout .summary-metrics button.overview-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  gap: 3px;
+  border-radius: 0;
+  border: 0;
+  text-align: start;
+}
+.books .layout .summary-metrics .metric-name {
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.books .layout .summary-metrics .metric-name svg {
+  opacity: 1;
+  color: var(--muted);
+  width: 15px;
+  height: 15px;
+}
+.books .layout .summary-metrics .metric-name svg:last-child {
+  margin-left: auto;
+  color: var(--t-font-color-tertiary);
+}
+.books .layout .summary-metrics .overview-metric strong {
+  color: var(--ink);
+  margin: 0;
+  font-size: clamp(15px, 2vw, 21px);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.books .layout .book-selector span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.books .layout .due-item {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  height: auto;
+  text-align: start;
+  color: var(--ink);
+}
+.books .layout .due-item svg {
+  color: var(--tone);
+}
+.due-copy {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 17px;
+}
+.due-copy > * {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.due-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.due-copy .Overdue {
+  color: var(--out);
+}
+.due-item b,
+.chart-key b {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 550;
+}
+.books .layout .graph .legend {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.books .layout .graph .legend span {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.chart-key b {
+  margin-left: 4px;
+}
+@media (max-width: 790px) {
+  .books .layout .summary-metrics .metric-name svg:last-child {
+    display: none;
+  }
+  .books .layout .summary-metrics .metric-name {
+    font-size: 12px;
+  }
+}
+@media (max-width: 670px) {
+  .books .layout .summary-metrics .metric-name svg,
+  .books .layout .book-badge {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .books .layout .summary-metrics button.overview-metric {
+    gap: 0;
+  }
+  .books.widget .layout .graph .chart-key {
+    align-items: flex-start;
+  }
+  .books.widget .layout .graph .legend {
+    display: grid;
+  }
+}
+
+.books .layout .summary-metrics .overview-metric + .overview-metric {
+  border-inline-start: 1px solid var(--line);
+}
+.books .layout .summary-metrics .overview-metric .metric-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  text-align: start;
+}
+.books .layout .summary-metrics .overview-metric span:has(> .metric-stack) {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .books .layout .summary-metrics .overview-metric .metric-stack {
+    gap: 0;
+  }
+  .books .layout .summary-metrics .overview-metric:nth-child(odd) {
+    border-inline-start: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .books.widget .layout header .customize-label {
+    display: none;
+  }
+  .books.widget .layout header {
+    gap: var(--t-spacing-1);
+  }
+}
+
+html.light.widget-summary .metrics {
+  background: color-mix(in srgb,var(--ownbook-background) 64%,white);
+  border-radius: 7px;
+}
+html.light.widget-summary .metrics .metric-name svg,
+html.light.widget-summary .metrics strong {color:var(--ownbook-deep-emerald)}
+html.light.widget-summary .metrics .unpaid-bills {
+  background: var(--ownbook-peach);
+  box-shadow: inset 0 3px var(--ownbook-coral);
+}
+html.light.widget-summary .metrics .unpaid-bills :is(span, strong, svg) {color:var(--ownbook-burnt)}
+html.light.widget-due .due-item .pay {
+  color:var(--ownbook-burnt);
+  background:var(--ownbook-peach);
+  box-shadow:0 0 0 4px var(--ownbook-peach);
+  border-radius:2px;
+}

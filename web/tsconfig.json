@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "strict": false,
+    "noUncheckedSideEffectImports": false,
+    "paths": {
+      "@/*": [
+        "../upstream/twenty/packages/twenty-front/src/modules/*"
+      ],
+      "twenty-ui/components/navigation": [
+        "./node_modules/twenty-ui/dist/components/navigation/index.d.ts"
+      ],
+      "twenty-ui/utilities": [
+        "./node_modules/twenty-ui/dist/utilities/index.d.ts"
+      ],
+      "react/jsx-runtime": [
+        "./node_modules/@types/react/jsx-runtime.d.ts"
+      ],
+      "@sniptt/guards": [
+        "./node_modules/@sniptt/guards"
+      ]
+    }
+  },
+  "include": [
+    "app.tsx"
+  ]
+}
