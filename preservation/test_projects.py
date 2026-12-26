@@ -19,7 +19,7 @@ import qbo_migration
 import qbo_recovery
 from preservation import projects
 from preservation.test_additional import Company
-from test_qbo_backup import ENV, START, END, FILE, Source, response
+from tests.test_qbo_backup import ENV, START, END, FILE, Source, response
 
 KITCHEN = dict(
     id="39298034",

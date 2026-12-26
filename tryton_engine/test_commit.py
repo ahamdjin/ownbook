@@ -11,6 +11,7 @@ import sqlite3
 import unittest
 from unittest.mock import patch
 
+from tests.sample_book import initialize_sample
 import operations
 import tryton_engine as engine
 from tryton_engine.backup import backup
@@ -22,7 +23,7 @@ class CommitRecovery(unittest.TestCase):
     def test_matched_backup_uses_selected_cluster(self):
         folder = engine.STORE / "workspaces"
         folder.mkdir(exist_ok=True)
-        key = operations.initialize(folder, "Backup isolation", sample=True)
+        key = initialize_sample(folder, "Backup isolation")
         path = folder / (key + ".sqlite")
         proof = operations.check(path)["tryton"]
         target = backup(key)
@@ -53,8 +54,19 @@ class CommitRecovery(unittest.TestCase):
                 started.wait(timeout=30)
             return invoke(action, **kw)
 
+        # A preview is a single, rolled-back native transaction. Exercise
+        # the import path with independent real journal reads in each thread.
+        from contextlib import closing
+        import archive
+        from tests.test_archive import J, C
+        from tests.test_book import ROLES
+
         def preview(name):
-            key = operations.initialize(folder, name, sample=True, preview=True)
+            with closing(archive.connect(":memory:")) as db:
+                source = archive.ingest(db, "journal-v1", J, C)
+                key = operations.initialize(
+                    folder, name, source=(db, source, ROLES), preview=True
+                )
             return operations.snapshot(folder / (key + ".sqlite"))
 
         with patch.object(engine, "invoke", side_effect=synchronize):
@@ -63,7 +75,7 @@ class CommitRecovery(unittest.TestCase):
         self.assertEqual(started.n_waiting, 0)
         self.assertEqual(left["company"]["name"], "Left")
         self.assertEqual(right["company"]["name"], "Right")
-        self.assertTrue(left["acts"])
+        self.assertEqual(len(left["acts"]), 6)
         self.assertEqual(len(left["acts"]), len(right["acts"]))
 
     def test_interruption_on_both_sides_of_commit(self):

@@ -30,7 +30,7 @@ A failed category keeps the backup available for review and blocks creation. Rec
 
 Each collection request uses a 60-second timeout. A rate limit allows one retry per request if Xero specifies a wait of up to 60 seconds. A longer, invalid or repeated limit stops the capture and marks remaining categories unavailable. Repeated pages, journal numbers that stop advancing and malformed responses block verification. An empty list is a valid result.
 
-[offline.py](offline.py) supplies temporary test credentials and local HTTP responses to the installed pyxero client. It is only used by tests and the [browser runner](../benchmarks/README.md#end-to-end-migration-checks). No connection is installed in the running app.
+[xero_transport.py](../tests/xero_transport.py) supplies temporary test credentials and local HTTP responses to the installed pyxero client. It is only used by tests and the [browser runner](../benchmarks/README.md#end-to-end-migration-checks). No connection is installed in the running app.
 
 [Tests](test_files.py) cover offline reports, missing files, a corrected set, duplicates, original bytes, portable restore, a mismatched closing balance and simulated provider failures. Live Xero access and native Xero exports remain unverified.
 

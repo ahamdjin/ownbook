@@ -9,7 +9,7 @@ import requests
 
 import qbo_backup as backup
 from preservation import changes, rates
-from test_qbo_backup import START, END, response
+from tests.test_qbo_backup import START, END, response
 
 
 class SandboxCoverage(TestCase):

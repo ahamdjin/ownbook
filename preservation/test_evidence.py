@@ -9,7 +9,7 @@ from openpyxl import Workbook
 import qbo_files
 import xero_files
 from qbo_files.test_files import upload
-from .generated_companies import exercise, generate
+from tests.generated_companies import exercise, generate
 from .test_import_audit import opened, open_report, roundtrip, statement
 from .test_connected_evidence import line, catalog
 from .test_migration_checks import example, fixture, change, split, add
@@ -248,8 +248,8 @@ class Evidence(TestCase):
             self.assertTrue(opened(p)["acts"])
 
     def test_nested_balance_sheet_amounts_need_both_labels(self):
-        from .generated_companies import money
-        from .mutations import bundle, statement_layout
+        from tests.generated_companies import money
+        from tests.mutations import bundle, statement_layout
 
         for provider in (qbo_files, xero_files):
             for seed, (defect, reason) in enumerate((("row", "without an account"),

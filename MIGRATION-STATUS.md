@@ -61,7 +61,7 @@ The [acceptance runner](benchmarks/README.md#untouched-test-company-files) now s
 
 ### Combining saved files in Twenty
 
-The browser saved the reconstructed QuickBooks reports and a separate offline Xero Trial Balance before opening each provider’s connected backup. **Add files to backup → File source** reused each saved upload with no file contents sent a second time. All original bytes were recovered from the combined captures. [Server tests](test_saved_uploads.py) rejected a different provider, company ID, company name, environment, QuickBooks period, Xero tenant and altered original. An identical replay kept the same capture ID.
+The browser saved the reconstructed QuickBooks reports and a separate offline Xero Trial Balance before opening each provider’s connected backup. **Add files to backup → File source** reused each saved upload with no file contents sent a second time. All original bytes were recovered from the combined captures. [Server tests](tests/test_saved_uploads.py) rejected a different provider, company ID, company name, environment, QuickBooks period, Xero tenant and altered original. An identical replay kept the same capture ID.
 
 Changing just one invoice number in the sandbox journal kept all money, account and date totals equal. Twenty blocked creation. After file replacement, all six control reports passed and the book restored independently. The [posting checks](qbo_files/identities.py) compare available identifiers on each equal-value line and permit verified parent-qualified customer names. Blank identifiers cannot establish document identity.
 
@@ -219,7 +219,7 @@ This test used synthetic XeroTrust data. This ZIP alone has no independent trial
 ## Local regression checks
 
 - `.venv/bin/python -B -m unittest` ran 281 tests with 280 passes and one skip.
-- `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest qbo_conversion.test_conversion test_source_forms tryton_engine.test_commit` passed all 12 tests including the skipped recovery test.
+- `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest qbo_conversion.test_conversion tests.test_source_forms tryton_engine.test_commit` passed all 12 tests including the skipped recovery test.
 - `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest preservation.test_supplements tryton_engine.test_commit` passed all six tests including the skipped check.
-- `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest preservation.test_sandbox_coverage test_qbo_sandbox_formats test_qbo_balances tryton_engine.test_commit` passed all 15 tests, including the skipped commit recovery check.
+- `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest preservation.test_sandbox_coverage tests.test_qbo_sandbox_formats tests.test_qbo_balances tryton_engine.test_commit` passed all 15 tests, including the skipped commit recovery check.
 - `cd web && npm run build` passed TypeScript checks and bundling. Browser checks used the existing screens. The Xero run used an isolated local test server.

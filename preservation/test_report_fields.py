@@ -52,7 +52,7 @@ class ReportFields(unittest.TestCase):
 
     def test_nested_review_reconciliation_and_portable_restore(self):
         from .reconciliation import ledger
-        from .generated_companies import generate
+        from tests.generated_companies import generate
         for provider in (qbo_files, xero_files):
             with self.subTest(provider=provider.__name__):
                 p = generate(provider, 4, "clean_bundle")[0]

@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import create_app
 from ledger_views import record_id
+from tests.sample_book import initialize_sample
 import operations
 
 CHECK = r"""
@@ -50,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix="document-check-",dir=ROOT/"data") as tm
     folder=Path(tmp)
     sock.bind(("127.0.0.1",0))
     port=sock.getsockname()[1]
-    operations.initialize(folder,"Northstar Studio",sample=True)
+    initialize_sample(folder, "Northstar Studio")
     sample,=folder.glob("*.sqlite")
     original=operations.snapshot(sample)
     invoice=next(a for a in original["acts"] if a["kind"]=="Invoice" and not a["links"])

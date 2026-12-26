@@ -7,7 +7,7 @@ from unittest.mock import patch
 import api_suite
 import crm
 import key_settings
-import operations
+from tests.sample_book import initialize_sample
 
 CHECK = r"""
 import { chromium } from 'playwright-core'
@@ -71,7 +71,7 @@ if __name__ == "__main__":
         patch.object(crm, "KEY", Path(tmp) / "offline.key"),
     ):
         root = Path(tmp)
-        book = operations.initialize(root, "Temporary", sample=True)
+        book = initialize_sample(root, "Temporary")
         with api_suite.serve(root) as port:
             subprocess.run(
                 ["node", "--input-type=module", "-e", CHECK, str(port)],

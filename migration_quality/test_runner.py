@@ -15,7 +15,7 @@ class Scheduling(TestCase):
         start = datetime(2026, 8, 2, 1)
         first = runner.plan({}, "one", start)
         self.assertEqual(first["mode"], "change")
-        from preservation.generated_companies import FAULTS
+        from tests.generated_companies import FAULTS
         self.assertGreaterEqual(first["pairs"], len(FAULTS))
         self.assertIsNone(runner.plan(first, "one", start))
         self.assertEqual(runner.plan(first, "two", start)["mode"], "change")
@@ -33,6 +33,7 @@ class Scheduling(TestCase):
                          "web/pages/reports/period.ts", "web/movement.ts", "qbo_files/a.py", "xero_files/b.py",
                          "examples/Journal.csv", "twenty/src/new-page.tsx", "twenty/new-host.js",
                          "twenty/compose", "twenty/compose.yaml", "twenty/onboarding/install.cjs",
+                         "tests/test_clean_start.py", "tests/sample_book.py",
                          "desktop/payload.py", "windows/main.go", "macos/launch.sh", "brand/shell.css"):
                 before = runner.fingerprint(root)
                 target = root / path

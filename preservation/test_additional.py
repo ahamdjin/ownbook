@@ -16,7 +16,7 @@ import qbo_backup
 import qbo_migration
 import qbo_recovery
 from preservation.test_pagination import PagingCompany
-from test_qbo_backup import END, FILE, START, response
+from tests.test_qbo_backup import END, FILE, START, response
 
 
 class Company(PagingCompany):

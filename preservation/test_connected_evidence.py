@@ -6,7 +6,7 @@ from unittest.mock import patch
 import operations
 import qbo_files
 import xero_files
-from .generated_companies import FAULTS, exercise
+from tests.generated_companies import FAULTS, exercise
 from .test_import_audit import opened, open_report, statement
 from .test_manual_integrity import append, books
 from .test_migration_checks import add, change, example, fixture, split
@@ -143,8 +143,8 @@ class Connected(TestCase):
             self.assertEqual(*results)
 
     def test_product_identifiers_across_reports(self):
-        from .generated_companies import generate, roundtrip
-        from .mutations import bundle, catalog_keys
+        from tests.generated_companies import generate, roundtrip
+        from tests.mutations import bundle, catalog_keys
 
         for provider in (qbo_files, xero_files):
             for seed, defect in enumerate((None, None, None, "id", "sku", "reuse"), 73110):
@@ -206,8 +206,8 @@ class Connected(TestCase):
 
     def test_legacy_catalog_replay(self):
         from .test_import_audit import roundtrip
-        from .generated_companies import generate
-        from .mutations import catalog_keys
+        from tests.generated_companies import generate
+        from tests.mutations import catalog_keys
 
         for provider in (qbo_files, xero_files):
             p, _, _ = generate(provider, 73111, "clean_shuffled")

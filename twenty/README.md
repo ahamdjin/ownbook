@@ -1,6 +1,6 @@
 # Twenty workspace
 
-[Open Accounting](http://127.0.0.1:8325/accounting/overview) in the configured OwnBook workspace. [Start the workspace](../start.command) to open Accounting directly as the demo owner. On this Mac, data/twenty-auto-open enables a one-time loopback handoff that expires after 45 seconds. The launcher uses Twenty’s one-use sign-in verification flow to open the Accounting page. It reads data/twenty-login.txt privately. Anyone running the launcher as this Mac user can open the demo account. Other browsers may still prompt when visiting the ordinary URL directly.
+[Open Accounting](http://127.0.0.1:8325/accounting/overview) in the configured OwnBook workspace. [Start the workspace](../start.command) to open Accounting directly as the local owner. On this Mac, data/twenty-auto-open enables a one-time loopback handoff that expires after 45 seconds. The launcher uses Twenty’s one-use sign-in verification flow to open the Accounting page. It reads data/twenty-login.txt privately. Anyone running the launcher as this Mac user can open the local account. Other browsers may still prompt when visiting the ordinary URL directly.
 
 To restore interactive sign-in, rename data/twenty-auto-open to data/twenty-auto-open.off and sign out of Twenty. Rename it back to enable automatic startup again.
 
@@ -8,7 +8,7 @@ This is a single-user prototype for sample books. The local ledger port has no l
 
 ## One workspace per business
 
-Use the top-left workspace menu → **Switch or create workspace** → **New workspace**. Choose an empty USD book or a verified import. Import data uses the same flow. Creating a workspace initializes one ledger and a clean local Twenty instance, with its own PostgreSQL, Redis, files, scoped keys, dashboard, People, Companies and automations. This can take several minutes on the first launch. The original OwnBook workspace stays bound to Northstar Studio. Renaming the book changes its accounting name. Its permanent ID and the Twenty workspace name stay the same.
+Use the top-left workspace menu → **Switch or create workspace** → **New workspace**. Choose an empty USD book or a verified import. Import data uses the same flow. Creating a workspace initializes one ledger and a clean local Twenty instance, with its own PostgreSQL, Redis, files, scoped keys, dashboard, People, Companies and automations. This can take several minutes on the first launch. The first workspace starts with an empty My business book. Renaming the book changes its accounting name. Its permanent ID and the Twenty workspace name stay the same.
 
 **Import data** is available from the workspace picker and the Accounting sidebar. All workspaces on this Mac see the same backup catalog and the same configured QuickBooks sandbox connection. Switching books does not switch the connected Intuit company. Saving a backup leaves all books unchanged.
 

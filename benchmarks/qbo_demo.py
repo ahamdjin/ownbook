@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import archive
 import connectors
 from qbo_migration import migrate
-from test_qbo import big_fixture, capture, fixture
+from tests.test_qbo import big_fixture, capture, fixture
 
 
 def run(folder, large=False):

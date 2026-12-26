@@ -2,7 +2,14 @@
 
 OwnBook brings local bookkeeping, customer records and QuickBooks and Xero imports into one workspace. **This repository is a preview for synthetic data.** Keep the application on loopback. A fresh checkout includes no company records, credentials or preconfigured services.
 
-[Mac preview releases](https://github.com/ahamdjin/ownbook/releases) · [Standalone Docker setup](docker/README.md)
+## Download OwnBook 0.1.8
+
+| Platform | Download | Requirements |
+| --- | --- | --- |
+| macOS | [Apple Silicon DMG](https://github.com/ahamdjin/ownbook/releases/download/v0.1.8/OwnBook-0.1.8-macOS-arm64.dmg) | macOS 15 or later, or macOS 14 with Docker Desktop. Ad hoc signed and unnotarized. |
+| Windows | [Windows x64 EXE](https://github.com/ahamdjin/ownbook/releases/download/v0.1.8/OwnBook-0.1.8-Windows-x64.exe) | Windows 11 with WSL 2. Unsigned preview. The executable has been inspected but has not been run on Windows. |
+
+Both installers need internet access for initial setup. Use synthetic data only. [Release notes and checksums](https://github.com/ahamdjin/ownbook/releases/tag/v0.1.8) · [Standalone Docker setup](docker/README.md)
 
 [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Architecture](ARCHITECTURE.md)
 
@@ -27,14 +34,14 @@ uv run --no-project --python 3.13 bootstrap.py
 uv pip install --python .venv/bin/python -r app-requirements.txt
 (cd web && npm ci && npm run build)
 (cd twenty && npm ci && npm run typecheck && npm run build)
-.venv/bin/python -B -m unittest test_archive test_migration_extras test_xero_migration test_qbo test_shared_workspace test_qbo_backup test_connectors
+.venv/bin/python -B -m unittest tests.test_archive tests.test_migration_extras tests.test_xero_migration tests.test_qbo tests.test_shared_workspace tests.test_qbo_backup tests.test_connectors
 ```
 
-Build the web assets before running app tests. See [workspace provisioning](twenty/README.md), [accounting setup](tryton_engine/README.md) and [local services](WORKSPACE.md) before first launch. The configured Mac launcher also needs Colima, Docker with Compose, local secrets and the workspace setup. For a standalone sample without those services, [run the read-only archive](#run-the-read-only-archive-locally).
+A new installation starts with an empty **My business** book. Existing books are preserved on upgrade. Build the web assets before running app tests. See [workspace provisioning](twenty/README.md), [accounting setup](tryton_engine/README.md) and [local services](WORKSPACE.md) before first launch. The configured Mac launcher also needs Colima, Docker with Compose, local secrets and the workspace setup. For a standalone sample without those services, [run the read-only archive](#run-the-read-only-archive-locally).
 
 ## Guides
 
-[Contribution guide](CONTRIBUTING.md) · [OwnBook brand colors](brand/README.md) · [Shared controls, routes and engine](web/shared/README.md)
+[Contribution guide](CONTRIBUTING.md) · [Regression tests](tests/README.md) · [OwnBook brand colors](brand/README.md) · [Shared controls, routes and engine](web/shared/README.md)
 
 [Desktop packaging](desktop/README.md) · [Windows preview](windows/README.md) · [Apple Silicon Mac preview](macos/README.md) · [Tester instructions](macos/Start%20Here.txt)
 
@@ -77,7 +84,7 @@ Use [Xero files and connected imports](xero_files/README.md) for the supported U
 Python 3.9+ standard library. From this directory run
 
 ```sh
-python3 -m unittest test_archive -v
+python3 -m unittest tests.test_archive -v
 python3 archive.py examples/journal.csv examples/controls.json --view data/review.html
 ```
 

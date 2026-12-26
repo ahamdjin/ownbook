@@ -14,8 +14,8 @@ import import_review
 import operations
 import portable
 import qbo_backup
-from test_qbo_backup import END, FILE, START
-from test_source_forms import Orders
+from tests.test_qbo_backup import END, FILE, START
+from tests.test_source_forms import Orders
 
 
 def main():

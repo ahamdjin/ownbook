@@ -73,10 +73,10 @@ def stage_application(tree):
             ):
                 copy(p)
     for name in (
-        "viewer.html preservation/import_limits.json preservation/offline.css upstream.lock benchmarks/engines.lock examples/accounts.json "
+        "viewer.html preservation/import_limits.json preservation/offline.css upstream.lock benchmarks/engines.lock "
         "tryton_engine/start.sh twenty/cli twenty/compose twenty/compose.yaml twenty/workspace.json twenty/package.json "
         "twenty/yarn.lock twenty/.yarnrc.yml twenty/tsconfig.json twenty/src "
-        "twenty/onboarding/install.cjs twenty/settings/actions.cjs twenty/settings/install.cjs twenty/settings/navigation.mjs twenty/settings/page.mjs "
+        "twenty/onboarding/empty-workspace.cjs twenty/onboarding/install.cjs twenty/settings/actions.cjs twenty/settings/install.cjs twenty/settings/navigation.mjs twenty/settings/page.mjs "
         "brand/colors.css brand/twenty-theme.css brand/shell.css brand/counters-73/OwnBook-V.svg brand/counters-73/OwnBook-V-dark.svg "
         "web/index.html web/dist/app.js web/dist/app.css web/dist/mark.svg web/settings/pages.json web/invoice-pdf.mjs"
     ).split():

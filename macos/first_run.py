@@ -173,7 +173,7 @@ class Primary(Business):
         if not (DATA / "extension-installed").exists():
             status("Connecting the accounting pages to OwnBook…")
             self.profile()
-            self.archive_examples()
+            self.verify_empty_workspace()
             self.wait_for_schema()
             control.checkpoint()
             self.install()

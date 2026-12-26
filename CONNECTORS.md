@@ -13,7 +13,7 @@ python3 setup_book.py
 .venv/bin/python -B connectors.py check
 uv pip install --python .venv/bin/python -r app-requirements.txt
 (cd web && npm ci && npm run build)
-.venv/bin/python -B -m unittest test_archive test_connectors
+.venv/bin/python -B -m unittest tests.test_archive tests.test_connectors
 .venv/bin/python connectors.py list
 ```
 

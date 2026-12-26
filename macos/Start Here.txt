@@ -1,4 +1,4 @@
-OwnBook for Mac   ·   0.1.6   ·   Local preview
+OwnBook for Mac   ·   0.1.8   ·   Local preview
 
 Use a Mac with an Apple M-series chip, macOS 15 or newer for built-in services, or macOS 14 with Docker Desktop. Allow 8 GB of free storage and an internet connection for the initial download of local services. A browser opens automatically. You do not need Python, Node or a developer account.
 
@@ -19,7 +19,7 @@ You can choose Stop and quit during setup. Downloads can be retried. Active data
 
 Keep the hidden ~/.colima folder if using built-in services. The local virtual machine can stay running after you quit for faster restarts. It remembers the first local engine it used.
 
-If you used the earlier Northstar Studio preview, hold Option as you open OwnBook to view that profile again. Close the launcher before switching.
+If you used an earlier preview with a sample book, hold Option as you open OwnBook to view that profile again. Close the launcher before switching.
 
 To try migration, open Import data and choose Import QuickBooks files. Use synthetic exports only. The QuickBooks Online option is for API connections.
 

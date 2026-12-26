@@ -17,7 +17,7 @@ REPORTS = ROOT / "output/migration-quality"
 # features. Ignore generated SDK state and local builds, which can change during tests.
 WATCH = (
     "qbo_files", "qbo_conversion", "xero_files", "preservation", "migration_tools",
-    "tryton_engine", "examples", "migration_quality", "web", "benchmarks",
+    "tryton_engine", "tests", "examples", "migration_quality", "web", "benchmarks",
     "desktop", "macos", "windows", "twenty",
     "brand/colors.css", "brand/twenty-theme.css", "brand/shell.css",
 )
@@ -58,7 +58,7 @@ def plan(previous, revision, now, force=None):
     deep = force == "daily" or (not force and bool(previous) and previous.get("daily") != day)
     if not force and not deep and previous.get("revision") == revision:
         return None
-    from preservation.generated_companies import FAULTS
+    from tests.generated_companies import FAULTS
     stride = max(4096, 64 * len(FAULTS))
     return dict(revision=revision, daily=day if deep else previous.get("daily", day),
                 mode="daily" if deep else "change", seed=now.date().toordinal()*2*stride + (0 if deep else stride),
@@ -131,7 +131,7 @@ def run(force=None):
                                      "preservation.test_evidence", "preservation.test_financial_columns",
                                      "preservation.test_connections", "tryton_engine.test_commit",
                                      "migration_quality.test_posting_parity",
-                                     "test_workflows.ExtendedWorkflows.test_corrections_keep_bank_identity_and_description",
+                                     "tests.test_workflows.ExtendedWorkflows.test_corrections_keep_bank_identity_and_description",
                                      "preservation.test_report_fields.ReportFields.test_nested_review_reconciliation_and_portable_restore"]
             env = dict(os.environ, OWNBOOK_ENGINE="sqlite", POLARS_MAX_THREADS="2", PYTHONUNBUFFERED="1")
             for name, args in tasks.items():

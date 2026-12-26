@@ -4,6 +4,11 @@ from pathlib import Path
 
 
 def verify_stage(tree):
+    app = tree / "app" if (tree / "Dockerfile").is_file() else tree
+    for name in ("data", "tests", "examples", "preservation/generated_companies.py",
+                 "preservation/mutations.py", "xero_files/offline.py"):
+        if (app / name).exists():
+            raise ValueError(f"Unexpected data or test fixture in release: {name}")
     for f in tree.rglob("*"):
         if f.is_symlink():
             if f.readlink().is_absolute() or not f.resolve().is_relative_to(tree):

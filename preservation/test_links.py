@@ -17,8 +17,8 @@ import qbo_migration
 import qbo_recovery
 from capture import verified_files
 from preservation import links
-from test_qbo_backup import END, FILE, START, Source, api, response, server
-from test_qbo_reads import failure
+from tests.test_qbo_backup import END, FILE, START, Source, api, response, server
+from tests.test_qbo_reads import failure
 
 
 class MissingLinked(Source):

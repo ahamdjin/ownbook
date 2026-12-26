@@ -19,11 +19,11 @@ sys.path.insert(0, str(ROOT))
 import accounting_api as api
 import app
 import crm
-import test_custom_fields
-import test_delivery
-import test_invoicing
-import test_operations
-import test_workflows
+from tests import test_custom_fields
+from tests import test_delivery
+from tests import test_invoicing
+from tests import test_operations
+from tests import test_workflows
 
 tested = set()
 delivered = set()

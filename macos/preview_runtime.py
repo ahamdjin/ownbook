@@ -44,11 +44,6 @@ def configure(tree):
         file.write_text(text.replace(before, after))
 
     configure_desktop_worker(replace)
-    replace(
-        "app.py",
-        'initialize(folder, "Northstar Studio", True)',
-        'initialize(folder, "My business", False)',
-    )
     # setup_capacity uses Compose's default project to pause the primary
     # worker. Match the launcher, including clean and legacy installations.
     replace(

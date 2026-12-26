@@ -13,7 +13,7 @@ import qbo_aging
 import qbo_outcomes
 from qbo_backup import Capture
 from qbo_reports import parse_report
-from test_qbo_backup import START, END
+from tests.test_qbo_backup import START, END
 
 
 def strings(obj):

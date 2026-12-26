@@ -11,7 +11,7 @@ import operations
 import portable
 import xero_migration
 from qbo_files.test_files import upload
-from test_xero_migration import fixture, store
+from tests.test_xero_migration import fixture, store
 from . import save
 from .test_files import example
 

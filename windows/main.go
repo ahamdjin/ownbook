@@ -240,7 +240,7 @@ fi`, id)
 	return s.Err()
 }
 func main() {
-	fmt.Println("OwnBook 0.1.4  |  Windows x64 preview  |  Use test data only")
+	fmt.Println("OwnBook 0.1.8  |  Windows x64 preview  |  Use test data only")
 	if e := run(); e != nil {
 		fmt.Println(e)
 		fmt.Println("Press Enter to close.")

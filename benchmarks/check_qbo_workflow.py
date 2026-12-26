@@ -22,10 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import operations
 import qbo_backup
-from test_qbo_aging import detail, summary
-from test_qbo_backup import END, ENV, crm, response, server
-from test_qbo_balances import FieldHistory
-from test_qbo_history import FROM
+from tests.test_qbo_aging import detail, summary
+from tests.test_qbo_backup import END, ENV, crm, response, server
+from tests.test_qbo_balances import FieldHistory
+from tests.test_qbo_history import FROM
 
 
 class SyntheticCompany(FieldHistory):

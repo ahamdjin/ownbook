@@ -259,7 +259,7 @@ class Registry:
                     _start_workspace(b)
                     b.onboard(name)
                     b.profile()
-                    b.archive_examples()
+                    b.verify_empty_workspace()
                     b.wait_for_schema()
                     b.compose("stop", "--timeout", "20", "worker")
                     b.install()

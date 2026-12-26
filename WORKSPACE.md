@@ -2,7 +2,7 @@
 
 [Open Accounting in Twenty](http://127.0.0.1:8325/accounting/overview) · Automated test results (`data/twenty-tests.log`)
 
-Double-click [start.command](start.command) on this Mac to start the dedicated local Twenty services and ledger. See [Twenty setup and access](twenty/README.md) for the owner login, permissions, startup and shutdown. The [standalone ledger](http://127.0.0.1:8317) remains available. Keep the server terminal open. Northstar Studio is a sample company.
+Double-click [start.command](start.command) on this Mac to start the dedicated local Twenty services and ledger. See [Twenty setup and access](twenty/README.md) for the owner login, permissions, startup and shutdown. The [standalone ledger](http://127.0.0.1:8317) remains available. Keep the server terminal open. A first launch creates an empty My business book. Existing books reopen unchanged.
 
 Each business has its own Twenty workspace and one book. People, Companies, accounting, saved views and invoice settings stay with that business. Use **Business overview → Customize** for per-book display choices in this browser. Use **Edit** for the Twenty dashboard layout. **Chart of accounts → Columns** remembers visible columns for each book.
 
@@ -111,7 +111,7 @@ sh tryton_engine/start.sh
 
 After building the web app, run `.venv/bin/python -B benchmarks/check_local_bank.py` with the locally cached Playwright CLI and browser. This check uses a temporary sample book on a private loopback port. It selects an expense account, matches an existing sale and reimports the statement to check duplicate prevention. It also verifies the resulting debit and credit and both statement links.
 
-The server also recognizes the two local sample archives under data/qbo-demo when available. To allow an additional prepared archive, pass the file at startup. Use a separate folder and port to isolate tests.
+A local demo archive is available only if you explicitly pass the file at startup. Use a separate folder and port to isolate tests.
 
 ```sh
 .venv/bin/python -B app.py --archive data/qbo-demo/csv-archive.sqlite --roles examples/accounts.json --folder data/test-books --port 8321
@@ -135,4 +135,4 @@ Open **Invoices → Custom fields → New field**. The same manager is available
 - Internal is the default. **Show on printed transactions and PDFs** opts a field into new printed documents, including customer invoices and their email PDFs. Posted transactions retain the label, value and print choice they had when posted. Review these choices before posting a revision or a recurring entry. Internal values are visible in the local app, internal reports and bookkeeping CSVs. They have no impact on amounts or ledger postings.
 - Choose a supported People, Companies or Opportunities field as the source. **Fill from Twenty** copies values into empty fields on a linked transaction. Supported source types are text, number, date, boolean, select and rating. An opportunity is linked through Invoice from opportunity. Verify values before posting. The copy stays local and never updates Twenty or changes automatically.
 - New working books created from verified QuickBooks captures read top-level CustomField values on imported transactions, participating accounts and the customers and vendors linked to supported documents. Imported values begin as internal text with their QuickBooks definition IDs retained where supplied. The original files stay unchanged. Unused lists, line-level fields, missing API data and older working books are outside this mapping. Tests use simulated QuickBooks responses.
-- Run `.venv/bin/python -B -m unittest test_custom_fields` and `.venv/bin/python -B benchmarks/check_fields.py` after building the web app. The browser check uses the local demo Twenty directory and a disposable book. Set FIELD_ARTIFACTS to an absolute output folder to keep screenshots, a test CSV and a rendered invoice.
+- Run `.venv/bin/python -B -m unittest tests.test_custom_fields` and `.venv/bin/python -B benchmarks/check_fields.py` after building the web app. The browser check uses the local demo Twenty directory and a disposable book. Set FIELD_ARTIFACTS to an absolute output folder to keep screenshots, a test CSV and a rendered invoice.

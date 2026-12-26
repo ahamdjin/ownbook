@@ -10,7 +10,7 @@ import archive
 import portable
 import xero_migration
 from qbo_files.test_files import upload
-from test_xero_migration import fixture, store
+from tests.test_xero_migration import fixture, store
 
 from . import download, save
 
@@ -113,9 +113,9 @@ class TestReports(unittest.TestCase):
     def test_connector_via_api(self):
         from requests.exceptions import Timeout
 
-        from test_qbo_backup import api, crm, server
+        from tests.test_qbo_backup import api, crm, server
 
-        from .offline import TRIAL, connected_demo
+        from tests.xero_transport import TRIAL, connected_demo
 
         def on_response(kind, params, response):
             if kind == failure:
@@ -173,7 +173,7 @@ class TestReports(unittest.TestCase):
         from import_review import review
 
         from .connection import save_connected
-        from .offline import connected_demo
+        from tests.xero_transport import connected_demo
 
         def fault(kind, params, response):
             if kind == "Contacts":
@@ -207,7 +207,7 @@ class TestReports(unittest.TestCase):
         from import_review import review
 
         from .connection import save_connected
-        from .offline import connected_demo
+        from tests.xero_transport import connected_demo
 
         def fault(kind, params, response):
             if kind == "Contacts":

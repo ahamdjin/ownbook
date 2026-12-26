@@ -446,14 +446,26 @@ class Business:
         ):
             raise ValueError("Workspace identity mismatch")
 
-    def _read_examples(self, kind):
-        # An empty migration queue can precede the record API becoming usable.
-        # Only retry this read. Never replay a mutation or bypass identity checks.
-        query = "{" + kind + "{edges{node{id createdBy{source}}}}}"
-        # The first read can fail three times even with zero queued migrations.
-        # Allow one bounded warm-up window. A healthy API never sleeps.
-        delays = (1, 1, 2, 4, 8) if kind == "opportunities" else (1, 1)
-        for delay in delays:
+    def verify_empty_workspace(self):
+        """Check a new, unpublished workspace without mutating any CRM records."""
+        if (self.root / "ready").exists():
+            raise ValueError("Already initialized")
+        self.verify()
+        self.wait_for_schema()
+        # Twenty accepts one record resolver per request. Include trash so
+        # hiding examples with a soft delete can never pass this check.
+        for kind in ("companies", "people", "opportunities", "dashboards"):
+            for condition in ("", ",filter:{deletedAt:{is:NOT_NULL}}"):
+                query = "{" + kind + "(first:1" + condition + "){edges{node{id}}}}"
+                if self._first_record(query, kind):
+                    raise ValueError(
+                        f"Unexpected {kind} in new workspace. Setup stopped without deleting anything."
+                    )
+
+    def _first_record(self, query, kind):
+        # The record API can lag behind the schema. Retry only the read and
+        # verify workspace identity again before every retry.
+        for delay in (1, 1, 2, 4, 8):
             try:
                 return self.query(query, "graphql")[kind]["edges"]
             except ValueError:
@@ -461,54 +473,3 @@ class Business:
                 self.verify()
                 self.wait_for_schema()
         return self.query(query, "graphql")[kind]["edges"]
-
-    def archive_examples(self):
-        # Pinned v2.70 standard-objects-prefill-data. Only the fresh, unpublished
-        # workspace is eligible. Twenty's delete mutation is a reversible soft delete.
-        if (self.root / "ready").exists():
-            raise ValueError("Already initialized")
-        self.verify()
-        # Profile setup can still be changing the data model when metadata
-        # queries succeed. Wait before the first record query as well as
-        # before extension installation. Never retry a failed delete blindly.
-        self.wait_for_schema()
-        seed = {
-            "opportunities": [
-                "822639e5-9bf7-40f1-8882-a11140362339",
-                "fc747edc-cb00-4078-8d6b-1fab2611dae4",
-                "75de302f-1044-4957-8da4-1f67ebefd52b",
-                "2beb07b0-340c-41d7-be33-5aa91757f329",
-                "9543adcf-ec03-44e2-9233-3c2d3ebae98a",
-                "9457f8e9-16ae-43b9-92ee-cbd21f3dded5",
-            ],
-            "people": [
-                "a2e78a5e-338b-46df-8811-fa08c7d19d35",
-                "93c72d2e-e65c-44c4-99ad-f87f50349dcf",
-                "edf6d445-13a7-4373-9a47-8f89e8c0a877",
-                "b1e26fa6-c757-4c88-abfa-4b11f5cf3acf",
-                "7a93d1e5-3f74-4945-8a65-d7f996083f72",
-            ],
-            "companies": [
-                "c776ee49-f608-4a77-8cc8-6fe96ae1e43f",
-                "f45ee421-8a3e-4aa5-a1cf-7207cc6754e1",
-                "1f70157c-4ea5-4d81-bc49-e1401abfbb94",
-                "9d5bcf43-7d38-4e88-82cb-d6d4ce638bf0",
-                "06290608-8bf0-4806-99ae-a715a6a93fad",
-            ],
-        }
-        for kind, ids in seed.items():
-            rows = self._read_examples(kind)
-            selected = [
-                r["node"]["id"]
-                for r in rows
-                if r["node"]["id"] in ids
-                and r["node"]["createdBy"]["source"] == "SYSTEM"
-            ]
-            if selected:
-                self.query(
-                    "mutation($ids:[UUID!]!){delete"
-                    + kind.capitalize()
-                    + "(filter:{id:{in:$ids}}){id}}",
-                    "graphql",
-                    ids=selected,
-                )

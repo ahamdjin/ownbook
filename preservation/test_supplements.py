@@ -16,7 +16,7 @@ import qbo_backup
 import qbo_migration
 from capture import verified_files
 from preservation import supplements
-from test_qbo_backup import START, END, FILE, Source, api, server
+from tests.test_qbo_backup import START, END, FILE, Source, api, server
 
 
 def entry(category="ChangeOrder", name="Export.csv", content=b"Ref,Amount\nA,100\n"):

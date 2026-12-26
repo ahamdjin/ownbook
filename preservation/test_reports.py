@@ -16,9 +16,9 @@ import portable
 import qbo_backup as b
 import qbo_migration as q
 import qbo_recovery as recovery
-from test_qbo_aging import AgingSource
-from test_qbo_backup import ENV, FILE, START, END, Source, response
-from test_qbo_reads import failure
+from tests.test_qbo_aging import AgingSource
+from tests.test_qbo_backup import ENV, FILE, START, END, Source, response
+from tests.test_qbo_reads import failure
 
 
 class Retried(AgingSource):

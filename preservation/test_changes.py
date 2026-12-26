@@ -18,8 +18,8 @@ import qbo_migration
 import qbo_recovery
 from capture import verified_files
 from preservation import changes
-from test_qbo_backup import END, FILE, START, Source, response
-from test_qbo_reads import failure
+from tests.test_qbo_backup import END, FILE, START, Source, response
+from tests.test_qbo_reads import failure
 
 
 class ChangingCompany(Source):

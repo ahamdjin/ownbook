@@ -12,7 +12,7 @@ import operations
 import portable
 import qbo_backup
 import qbo_migration
-from test_qbo_backup import Source, response
+from tests.test_qbo_backup import Source, response
 
 
 def main():

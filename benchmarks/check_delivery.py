@@ -16,6 +16,7 @@ import uvicorn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import delivery
+from tests.sample_book import initialize_sample
 import operations
 from app import create_app
 
@@ -80,7 +81,7 @@ def run(folder):
     ):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-        operations.initialize(folder, "Sample", sample=True)
+        initialize_sample(folder, "Sample")
         app = create_app(folder, port, [])
         (path,) = folder.glob("*.sqlite")
         book = operations.snapshot(path)

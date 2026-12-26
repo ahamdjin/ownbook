@@ -35,14 +35,14 @@ Follow the [third-party terms](THIRD_PARTY_NOTICES.md) for other components. The
 
 ## Verify the change
 
-Run checks from the repository root after setup. Build the web assets before application tests.
+Keep application regression tests and synthetic books in [tests](tests/README.md). Package-specific tests can live next to their modules. Run checks from the repository root after setup. Build the web assets before application tests.
 
 | Area | Checks |
 | --- | --- |
 | General regression | `.venv/bin/python -B -m unittest discover` |
 | Manual migration | [Paired QuickBooks and Xero checks](migration_quality/README.md#run-manually) and the focused tests for the affected reader |
 | Web interface | `(cd web && npm run build)` and the relevant [browser checks](benchmarks/README.md) |
-| Workspace extension | `(cd twenty && npm run typecheck && npm run build)` and `.venv/bin/python -B -m unittest test_shared_workspace` |
+| Workspace extension | `(cd twenty && npm run typecheck && npm run build)` and `.venv/bin/python -B -m unittest tests.test_shared_workspace` |
 | Installer contents | `.venv/bin/python -B -m unittest desktop.test_payload` after building the web client |
 
 ## Review and merge
@@ -58,7 +58,7 @@ Follow the [code of conduct](CODE_OF_CONDUCT.md) in issues, reviews and discussi
 | If you are changing | Start here |
 | --- | --- |
 | Pages, controls, colors, actions or navigation | [Shared behavior and page checklist](web/shared/README.md) |
-| Tab placement, workflow destinations or allowed document actions | [Workspace registry](twenty/workspace.json) and [workspace tests](test_shared_workspace.py) |
+| Tab placement, workflow destinations or allowed document actions | [Workspace registry](twenty/workspace.json) and [workspace tests](tests/test_shared_workspace.py) |
 | Document numbers, settlement state or cash movements | [Book operations](operations.py), [native projections](twenty/records.py) and [display rules](web/movement.ts) |
 | Transaction actions, payments or corrections | [Action rules](web/shared/transactions.ts), [book checks](operations.py) and [correction writer](workflows.py) |
 | Settings shortcuts and related pages | [Settings directory](web/settings/README.md) and [host routes](twenty/accounting-routes.js) |
@@ -72,12 +72,12 @@ Follow the [code of conduct](CODE_OF_CONDUCT.md) in issues, reviews and discussi
 | Desktop release files, preview ports and dependency selection | [Shared desktop packaging](desktop/README.md) |
 | Automatic regression tests or generated companies | [Migration checks](migration_quality/README.md) |
 
-Give each page and settings folder a README and link it from its parent guide. [Workspace tests](test_shared_workspace.py) check that readers can reach the guides and that controls use shared components.
+Give each page and settings folder a README and link it from its parent guide. [Workspace tests](tests/test_shared_workspace.py) check that readers can reach the guides and that controls use shared components.
 
 ## Changing a shared import rule
 
 1. Reproduce the same business case with synthetic QuickBooks and Xero exports. Include a valid example and one with a single inconsistent value.
 2. Keep the provider's field layout in its reader. Put shared interpretation in the owner above. Use the same intake function for initial upload, review corrections and replay.
 3. Preserve original uploads and identifiers. If a new interpretation changes saved receipts, keep the previous behavior for their stored version.
-4. Check the review result, backup restore and reopened records. A balanced trial balance alone cannot prove a payment went to the right invoice. Add a case to [connection tests](preservation/test_connections.py) or a focused neighboring test. Add repeatable variations to [the generator](preservation/mutations.py).
+4. Check the review result, backup restore and reopened records. A balanced trial balance alone cannot prove a payment went to the right invoice. Add a case to [connection tests](preservation/test_connections.py) or a focused neighboring test. Add repeatable variations to [the generator](tests/mutations.py).
 5. Run the [local checks](migration_quality/README.md#run-manually) and review any outstanding failures. Use the isolated database harness for native posting tests. Report what the tests covered separately from any live or packaged build verification.

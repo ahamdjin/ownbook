@@ -7,10 +7,11 @@ from unittest.mock import patch
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from qbo_files.test_files import fixture
-from test_qbo_backup import crm, ENV, Source, FILE, START, END
+from tests.test_qbo_backup import crm, ENV, Source, FILE, START, END
 import qbo_backup
 from twenty.launch import sign_in_url
-import operations, workspace, check_qbo_twenty
+from tests.sample_book import initialize_sample
+import workspace, check_qbo_twenty
 
 if __name__ == "__main__":
     if "--help" in sys.argv:
@@ -26,7 +27,7 @@ if __name__ == "__main__":
         patch.object(crm, "KEY", Path(temp) / "offline.key"),
     ):
         folder = Path(temp)
-        operations.initialize(folder, "Files test", True)
+        initialize_sample(folder, "Files test")
         files = []
         for item in fixture()["files"]:
             path = folder / item["name"]

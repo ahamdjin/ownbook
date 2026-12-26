@@ -62,6 +62,6 @@ OwnBook has no full application restore command for this format. These are opera
 To repeat the core checks, use a fresh evidence directory. Use the [disposable PostgreSQL test server](../benchmarks/README.md#disposable-tryton-storage) so no test books accumulate in the working database cluster.
 
 ```sh
-.venv/bin/python -B benchmarks/isolated_tryton.py -m unittest tryton_engine.test_commit test_operations.Workflows.test_qbo_to_live_receipt_and_supplier_payment
+.venv/bin/python -B benchmarks/isolated_tryton.py -m unittest tryton_engine.test_commit tests.test_operations.Workflows.test_qbo_to_live_receipt_and_supplier_payment
 OWNBOOK_ENGINE=tryton .venv/bin/python -B benchmarks/check_qbo_workflow.py --evidence output/playwright/tryton-replay
 ```

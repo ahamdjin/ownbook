@@ -16,7 +16,7 @@ import archive
 import import_review
 import portable
 import qbo_migration
-from test_qbo_backup import api, crm, server
+from tests.test_qbo_backup import api, crm, server
 
 from . import save
 from .reader import amount
@@ -303,7 +303,7 @@ class Files(unittest.TestCase):
         import os
 
         import qbo_backup as b
-        from test_qbo_backup import END, ENV, FILE, START, Source
+        from tests.test_qbo_backup import END, ENV, FILE, START, Source
 
         folder = self.root / "mixed"
         with (

@@ -46,16 +46,28 @@ async function inspect(slug, count = 1) {
           [page, frame].map((target) =>
             target.evaluate(() => {
               const css = getComputedStyle(document.documentElement);
-              return [
+              const keys = [
                 "--t-background-primary",
                 "--t-font-color-primary",
                 "--t-border-color-medium",
-              ].map((key) => css.getPropertyValue(key).trim());
+              ];
+              if (document.documentElement.classList.contains("light")) {
+                keys.push("--t-background-secondary", "--t-background-tertiary", "--t-background-sidebar");
+              }
+              return keys.map((key) => css.getPropertyValue(key).trim());
             }),
           ),
         );
         assert.ok(parent.every(Boolean));
         assert.deepEqual(child, parent, slug + " " + theme);
+        if (theme === "light") {
+          for (const value of [parent[0], ...parent.slice(3)]) {
+            assert.match(value, /^#[a-f0-9]{6}$/i);
+            const rgb = value.slice(1).match(/../g).map(pair => parseInt(pair, 16));
+            assert.ok(Math.min(...rgb) >= 248 && Math.max(...rgb) - Math.min(...rgb) <= 2,
+              slug + " expected a white or near-white surface, got " + value);
+          }
+        }
         const layout = await frame.evaluate(() => {
           const el = document.documentElement;
           return [

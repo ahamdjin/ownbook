@@ -159,7 +159,7 @@ Before creating the actual workspace the app reopens its database and checks the
 
 QuickBooks customer and vendor custom values are also stored on the imported contacts, including those with no transactions. For form fields, saved preferences can supply a name for an otherwise unnamed definition. Line-level values remain available via **Custom fields** in the archive. Existing books are unchanged.
 
-The local regression test `.venv/bin/python -B -m unittest test_qbo_balances` uses synthetic data, two independent storage folders and restarted HTTP servers. It verifies the original bytes through export and restore, then retries a receipt and a bill payment. It also changes a posting date in a disposable destination and verifies that publication fails. A live Intuit sandbox remains a separate check.
+The local regression test `.venv/bin/python -B -m unittest tests.test_qbo_balances` uses synthetic data, two independent storage folders and restarted HTTP servers. It verifies the original bytes through export and restore, then retries a receipt and a bill payment. It also changes a posting date in a disposable destination and verifies that publication fails. A live Intuit sandbox remains a separate check.
 
 ### Independent checks on open balances
 
@@ -229,7 +229,7 @@ Run from the project root after initializing the pinned submodules and installin
 .venv/bin/python -B benchmarks/qbo_demo.py data/new-qbo-example --large
 ```
 
-[Saved test result](benchmarks/results/qbo-migration.json) · Offline transaction viewer (`data/qbo-demo/review.html`) · [Migration tests](test_qbo.py)
+[Saved test result](benchmarks/results/qbo-migration.json) · Offline transaction viewer (`data/qbo-demo/review.html`) · [Migration tests](tests/test_qbo.py)
 
 The larger example uses 1,001 invoices, one customer payment split across two invoices, one bill and one supplier payment. The $950 bill has two expense lines. Python Accounting splits the credit to mirror them, yielding 2,010 postings from 2,009 source rows. The two sides each total $12,110.00. Open invoices total $3,359.98 and the open bill is $150.00. Replay checks the same book without appending or replacing it.
 

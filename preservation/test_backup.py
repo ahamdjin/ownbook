@@ -16,8 +16,8 @@ import import_review
 import portable
 import qbo_backup as b
 from preservation.fields import INCLUDE
-from test_qbo_backup import ENV, FILE, START, END, Source, response, api, server
-from test_qbo_reads import failure
+from tests.test_qbo_backup import ENV, FILE, START, END, Source, response, api, server
+from tests.test_qbo_reads import failure
 
 
 class CustomCompany(Source):

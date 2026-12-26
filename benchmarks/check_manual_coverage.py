@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from operations import initialize
 from qbo_files.test_files import fixture
-from test_qbo_backup import server
+from tests.test_qbo_backup import server
 from xero_files.test_files import example
 
 

@@ -8,7 +8,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from api_suite import serve
-from test_migration_tools import synthetic,write
+from tests.test_migration_tools import synthetic,write
 import crm
 import operations
 

@@ -80,7 +80,7 @@ with tarfile.open(payload,"w:gz") as tar:
         meta.size=len(content)
         meta.mode=0o755 if name in ("twenty/cli","twenty/compose","tryton_engine/start.sh") else 0o644
         tar.addfile(meta,io.BytesIO(content))
-exe=stage/"OwnBook-0.1.4-Windows-x64.exe"
+exe=stage/"OwnBook-0.1.8-Windows-x64.exe"
 env=dict(os.environ, GOOS="windows", GOARCH="amd64", CGO_ENABLED="0", GOTOOLCHAIN="local", GOCACHE=str(out/"cache"))
 subprocess.run([out/"go/bin/go","build","-trimpath","-buildvcs=false","-ldflags=-s -w","-o",exe,"main.go"],cwd=stage,env=env,check=True)
 binary=exe.read_bytes()

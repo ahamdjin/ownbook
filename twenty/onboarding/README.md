@@ -1,5 +1,7 @@
 # OwnBook onboarding
 
+[Empty workspace setup](empty-workspace.cjs) skips the example-record phase in the pinned server before signup. It checks both the original and installed hashes and stops on an unreviewed version. [Business provisioning](../business.py) checks for active and deleted records before installing the accounting extension. It never cleans existing workspaces. The accounting dashboard and workflow templates are installed separately.
+
 The main drawer and /getting-started route use Twenty 2.70.0's GettingStartedSidebarCard, GettingStartedPage, StepStack, StepCard and snooze controls. Settings → Getting started remains the way back after dismissal. The resume link clears snooze and hide, keeping completed steps.
 
 [install.cjs](install.cjs) runs before [the settings installer](../settings/install.cjs) through the Compose wrapper. It checks original hashes and writes new named copies. Only the two onboarding consumers use local progress. Billing, trial state, upstream files and the original GraphQL services stay unchanged. Review both pinned chunks on upgrades.

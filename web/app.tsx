@@ -1,5 +1,5 @@
 import { Checkbox, Dialog, InputGroup, Chip, InlineAction, Action, Picker, TextField, Tabs } from "./ui";
-import { customFieldKind, documentActions, documentKindFor, documentPages, initializeWorkspace, initialPage, launch, pages, prepareWorkspace, openBoundWorkspace, refreshWorkspaceDirectory, watchWorkspaceDirectory, notifyWorkspaceChange, notifyBookUpdate, watchBookUpdates, widget } from "./shared/workspace";
+import { customFieldKind, documentActions, documentKindFor, documentPages, initializeWorkspace, initialPage, launch, pages, preferredBook, rememberBook, prepareWorkspace, openBoundWorkspace, refreshWorkspaceDirectory, watchWorkspaceDirectory, notifyWorkspaceChange, notifyBookUpdate, watchBookUpdates, widget } from "./shared/workspace";
 import { canApply, canCopy, canCorrect, canEdit, canPay, canVoid, paymentFor, applicationTarget, hasImportedQuantity, isCredit } from "./shared/transactions";
 import { Products } from "./pages/products-and-services";
 import { InventoryCounts } from "./pages/opening-inventory/inventory-counts";
@@ -195,7 +195,7 @@ function App() {
         throw Error("No book is connected to this workspace.");
       key = assigned.id;
     }
-    key = key || localStorage.getItem("company");
+    key = key || preferredBook();
     if (!l.books.some((x) => x.id === key)) {
       if (switching)
         throw Error("This book is no longer available. Reopen the book list.");
@@ -217,12 +217,7 @@ function App() {
     select(key);
     reportsTab.reset();
     set(data);
-    if (
-      !bound &&
-      (switching ||
-        !l.books.some((x) => x.id === localStorage.getItem("company")))
-    )
-      localStorage.setItem("company", key);
+    if (!bound) rememberBook(key, switching, l.books);
     dates({ start: data.reports.start, end: data.today });
     rec({ selected: [] });
     return data;

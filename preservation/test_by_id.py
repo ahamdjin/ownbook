@@ -17,9 +17,9 @@ import qbo_backup as backup
 import qbo_migration
 import qbo_recovery
 from preservation import by_id
-from test_qbo_backup import END, START, FILE, response
-from test_qbo_inventory import StockSource
-from test_qbo_reads import failure
+from tests.test_qbo_backup import END, START, FILE, response
+from tests.test_qbo_inventory import StockSource
+from tests.test_qbo_reads import failure
 
 
 class Company(StockSource):

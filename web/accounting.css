@@ -439,12 +439,14 @@ html.light.books .guided .source-list {
   background:var(--ownbook-surface);
 }
 html.light.books .layout .scroll thead th {
-  background:var(--ownbook-background);
+  background:var(--ownbook-wash);
   color:var(--ownbook-deep-emerald);
 }
 html.light.ledger-preferences, html.light.books:not(.widget,.document-embed) {
-  --canvas:var(--ownbook-wash);
+  --canvas:var(--ownbook-surface);
+  --subtle:var(--ownbook-wash);
+  --selected:var(--ownbook-selection);
 }
 html.light.books .document-tools.doc-row {
-  background:var(--ownbook-wash);
+  background:var(--ownbook-surface);
 }

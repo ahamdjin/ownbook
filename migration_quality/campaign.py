@@ -11,7 +11,7 @@ import traceback
 if __name__ == "__main__":
     os.environ["OWNBOOK_ENGINE"] = "sqlite"
     os.environ.setdefault("POLARS_MAX_THREADS", "2")
-from preservation.generated_companies import FAULTS, exercise, qbo_files, xero_files
+from tests.generated_companies import FAULTS, exercise, qbo_files, xero_files
 
 PROVIDERS = {"quickbooks": qbo_files, "xero": xero_files}
 

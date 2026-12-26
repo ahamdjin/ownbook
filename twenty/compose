@@ -50,6 +50,6 @@ export LEDGER_ACCOUNTING_ROUTES
 BOOK_PAGES="$(cat ../web/settings/pages.json)"
 BOOK_NAVIGATION="$(cat settings/navigation.mjs)"
 BOOK_PAGE="$(cat settings/page.mjs)"
-BOOK_INSTALL="$(cat onboarding/install.cjs settings/actions.cjs settings/install.cjs)"
+BOOK_INSTALL="$(cat onboarding/empty-workspace.cjs onboarding/install.cjs settings/actions.cjs settings/install.cjs)"
 export BOOK_PAGES BOOK_NAVIGATION BOOK_PAGE BOOK_INSTALL
 exec docker --context colima-ledgerarchive compose --env-file "$config/twenty.env" -f compose.yaml "$@"

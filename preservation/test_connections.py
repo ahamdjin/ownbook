@@ -5,7 +5,7 @@ from unittest import TestCase
 
 import archive
 import operations
-from .generated_companies import generate, money, qbo_files, xero_files, roundtrip
+from tests.generated_companies import generate, money, qbo_files, xero_files, roundtrip
 from .test_financial_columns import column, table
 from .test_migration_checks import add, split
 from .mapping import revise

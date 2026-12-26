@@ -15,6 +15,6 @@ These modules run inside the existing accounting service. Twenty owns the interf
 Run these checks in the project environment. The browser check posts to a temporary synthetic book. To exercise the Tryton path set OWNBOOK_ENGINE=tryton with the dedicated test database service available.
 
 ```sh
-.venv/bin/python -B -m unittest test_migration_tools test_source_forms test_accounting_api
+.venv/bin/python -B -m unittest tests.test_migration_tools tests.test_source_forms tests.test_accounting_api
 .venv/bin/python -B benchmarks/check_migration_tools.py
 ```

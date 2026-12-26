@@ -10,7 +10,7 @@ import unittest
 import archive
 import company_sources
 import import_review
-from .generated_companies import exercise, generate, qbo_files, xero_files, roundtrip
+from tests.generated_companies import exercise, generate, qbo_files, xero_files, roundtrip
 from .mapping import scope
 
 PROVIDERS = (qbo_files, xero_files)

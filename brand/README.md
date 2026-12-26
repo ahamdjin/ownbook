@@ -6,11 +6,12 @@
 | --- | --- | --- | --- |
 | Primary brand | `#087F5B` | `--ownbook-primary` | Selection, links and money in |
 | Deep emerald | `#065F46` | `--ownbook-deep-emerald` | Hover states and emphasis on light surfaces |
-| Soft mint | `#DDF4E9` | `--ownbook-soft-mint` | Selected items and subtle highlights |
-| Mint canvas | `#DAF4E9` | `--ownbook-background` | Light mode page background |
-| Mint white | `#F3FCF8` | `--ownbook-wash` | Dashboard cards |
+| Selection | `#EFF5F2` | `--ownbook-selection` | Active items only. Legacy alias `--ownbook-soft-mint` |
+| Near white | `#FAFBFA` | `--ownbook-background` | Canvas and sidebar |
+| Neutral wash | `#F8FAF9` | `--ownbook-wash` | Table headers and recessed areas |
+| Divider | `#E6EAE8` | `--ownbook-line` | Light separators |
 | Coral | `#FF5336` | `--ownbook-coral` | Logo, primary actions and cash out |
-| Pure white | `#FFFFFF` | `--ownbook-surface` | Data rows |
+| Pure white | `#FFFFFF` | `--ownbook-surface` | Cards, forms, settings and data rows |
 | Dark mode | `#161B19` | `--ownbook-dark-background` | Dark mode page background |
 | Primary text | `#192D27` | `--ownbook-text` | Text on light backgrounds |
 

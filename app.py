@@ -119,7 +119,7 @@ def create_app(folder, port, archives, *, registry=None):
             return
         with creating:
             if not has_book():
-                initialize(folder, "Northstar Studio", True)
+                initialize(folder, "My business", False)
 
     # Twenty needs its primary book on startup. The standalone archive
     # and import API must work with zero books.
@@ -1139,14 +1139,7 @@ if __name__ == "__main__":
                 qbo_backup.use_local_sandbox(ROOT / "data/qbo-sandbox-account")
         except Exception:
             print("QuickBooks sandbox unavailable. Check the local Keychain item.")
-    demo = ROOT / "data/qbo-demo"
-    archives = [
-        (demo / "archive.sqlite", None),
-        (
-            demo / "csv-archive.sqlite",
-            json.loads((ROOT / "examples/accounts.json").read_text()),
-        ),
-    ]
+    archives = []
     if args.archive:
         archives.append(
             (args.archive, json.loads(args.roles.read_text()) if args.roles else None)

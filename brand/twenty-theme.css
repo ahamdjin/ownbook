@@ -1,8 +1,8 @@
 /* Same light-mode aliases in Twenty and every accounting frame. */
 html.light {
   --t-background-primary: var(--ownbook-background) !important;
-  --t-background-secondary: var(--ownbook-wash) !important;
-  --t-background-tertiary: var(--ownbook-background) !important;
+  --t-background-secondary: var(--ownbook-surface) !important;
+  --t-background-tertiary: var(--ownbook-wash) !important;
   --t-background-sidebar: var(--ownbook-background) !important;
   --t-border-color-light: var(--ownbook-line) !important;
   --t-font-color-primary: var(--ownbook-text) !important;
@@ -11,7 +11,7 @@ html.light {
   --t-accent-accent9: var(--ownbook-primary) !important;
   --t-accent-accent10: var(--ownbook-deep-emerald) !important;
   --t-accent-accent11: var(--ownbook-deep-emerald) !important;
-  --t-accent-accent3: var(--ownbook-soft-mint) !important;
+  --t-accent-accent3: var(--ownbook-selection) !important;
 }
 
 /* Twenty uses the light text role for hints and neutral links. Keep them

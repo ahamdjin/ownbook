@@ -3,6 +3,20 @@ import { embedded, host, listenHost, params, sendHost, surface } from "../host";
 
 type WorkspaceTarget = { id?: string; warning?: string };
 
+// A tab keeps its book through navigation and reloads. The shared preference
+// only seeds new tabs. Embedded workspaces with a host binding bypass both.
+const tabBook = "ownbook.activeBook";
+export function preferredBook() {
+  return sessionStorage.getItem(tabBook) || localStorage.getItem("company");
+}
+
+export function rememberBook(id: string, switched: boolean, books: { id: string }[]) {
+  sessionStorage.setItem(tabBook, id);
+  const recent = localStorage.getItem("company");
+  if (switched || !books.some(book => book.id === recent))
+    localStorage.setItem("company", id);
+}
+
 // All picker frames share the book service origin. Send only an invalidation,
 // never a selected book ID. Other tabs keep their own active workspace.
 const directoryChange = "ownbook-workspaces-updated";
@@ -24,7 +38,8 @@ export const notifyBookUpdate = (id: string) => broadcast(updateKey(id));
 export function watchBookUpdates(id: string, pinned: boolean, refresh: () => void) {
   const key = updateKey(id);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === key || (!pinned && event.key === "company")) refresh();
+    if (event.key === key ||
+        (!pinned && event.key === tabBook && event.storageArea === sessionStorage)) refresh();
   };
   window.addEventListener("storage", onStorage);
   return () => window.removeEventListener("storage", onStorage);

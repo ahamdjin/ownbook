@@ -45,8 +45,8 @@ Run [the startup checks](check_startup.py) and [the packaged outage checks](chec
 From the repository root, set `stage` to the build directory containing the tested `OwnBook for Mac` folder. Use a new release directory for each build.
 
 ```sh
-stage=output/mac/builds.noindex/quit-Cp1T7W6B
-release=output/mac/releases/0.1.5-Cp1T7W6B
+mkdir -p output/mac/releases
+release="$(mktemp -d "$PWD/output/mac/releases/0.1.8-XXXXXXXX")"
 uvx --from 'dmgbuild==1.6.7' python -B macos/dmg.py "$stage/OwnBook for Mac" --output-dir "$release"
 (cd "$release" && shasum -a 256 -c *.dmg.sha256)
 ```

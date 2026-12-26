@@ -16,7 +16,7 @@ FlexigoTech, QuickBooks Migration Odoo 19.0.1.1.16, [pinned source](https://gith
 
 - The core handles Online capture, verified restore, journal construction, balance checks, simple untaxed USD drafts, and access to original forms. [Local snapshot tables](../source_snapshots.py) remain readable regardless of the setting.
 - The optional package adds new inventory and workforce snapshots, enhanced draft conversion and the Desktop IIF reader. In core-only mode, forms needing those checks stay available for review. Recheck draft eligibility after changing modes.
-- Run `.venv/bin/python -B -m unittest test_migration_extras` to exercise the app with provider imports blocked. An installed but broken adapter surfaces its errors rather than silently skipping data.
+- Run `.venv/bin/python -B -m unittest tests.test_migration_extras` to exercise the app with provider imports blocked. An installed but broken adapter surfaces its errors rather than silently skipping data.
 
 ## Where changes belong
 
@@ -46,7 +46,7 @@ Run from the OwnBook root with the pinned checkout present.
 
 ```sh
 .venv/bin/python -B -m qbo_conversion.provenance
-.venv/bin/python -B -m unittest qbo_conversion.test_desktop qbo_conversion.test_workforce qbo_conversion.test_conversion test_source_forms
+.venv/bin/python -B -m unittest qbo_conversion.test_desktop qbo_conversion.test_workforce qbo_conversion.test_conversion tests.test_source_forms
 ```
 
 When reviewing a new upstream version, compare changed files and loaders before updating pins. Keep the parser and license byte-for-byte intact. Make behavior changes in the adapter, then run the complete suite and [sandbox checks](../MIGRATION-STATUS.md).

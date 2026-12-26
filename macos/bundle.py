@@ -90,8 +90,8 @@ def bundle(stage):
                 CFBundleIdentifier="local.ownbook.mac.preview",
                 CFBundleName="OwnBook",
                 CFBundleIconFile="AppIcon",
-                CFBundleShortVersionString="0.1.6",
-                CFBundleVersion="7",
+                CFBundleShortVersionString="0.1.8",
+                CFBundleVersion="9",
                 CFBundlePackageType="APPL",
                 LSMinimumSystemVersion="14.0",
                 NSHighResolutionCapable=True,
@@ -122,6 +122,6 @@ def bundle(stage):
     )
     (resources / "version").write_text(sha(tar))
     run("codesign", "--force", "--sign", "-", app)
-    zipfile = stage / "OwnBook-0.1.6-macOS-arm64.zip"
+    zipfile = stage / "OwnBook-0.1.8-macOS-arm64.zip"
     package_distribution(folder, zipfile)
     print(zipfile, flush=True)

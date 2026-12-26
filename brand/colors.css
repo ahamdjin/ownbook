@@ -2,10 +2,11 @@
 :root {
   --ownbook-primary: #087F5B;
   --ownbook-deep-emerald: #065F46;
-  --ownbook-soft-mint: #DDF4E9;
-  --ownbook-background: #DAF4E9;
-  --ownbook-wash: #F3FCF8;
-  --ownbook-line: #D5EEE4;
+  --ownbook-selection: #EFF5F2;
+  --ownbook-soft-mint: var(--ownbook-selection);
+  --ownbook-background: #FAFBFA;
+  --ownbook-wash: #F8FAF9;
+  --ownbook-line: #E6EAE8;
   --ownbook-secondary: #425E55;
   --ownbook-muted: #586F67;
   --ownbook-coral: #FF5336;

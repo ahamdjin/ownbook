@@ -8,10 +8,10 @@ html.dark #root[data-ownbook-activation] img[src="/images/integrations/twenty-lo
 }
 html.light #root :is(div,aside):has(#scroll-wrapper-scroll-wrapper-navigation-drawer):not(:has(iframe)),
 html.light #root :is(div,aside):has(a.navigation-drawer-item[href="/settings/profile"]):not(:has([data-page-surface="main"])):not(:has(iframe)) {
-  background-color:var(--ownbook-background);
+  background-color:var(--t-background-sidebar);
 }
 html.light #root .navigation-drawer-item:is([data-book-active], [aria-current="page"]) {
-  background:color-mix(in srgb,var(--ownbook-primary) 15%,var(--ownbook-background));
+  background:var(--ownbook-selection);
 }
 /* Retain Twenty's workspace trigger, hover state and chevron. */
 /* Leave room for the native collapse button while using the spare header gap. */
@@ -65,7 +65,7 @@ html.light #root .navigation-drawer-item:is([data-book-active], [aria-current="p
   }
 }
 
-/* White record rows and mint headers across native saved views.
+/* White record rows and neutral headers across native saved views.
    Keep focus and selection states under Twenty's control. */
 html.light [id^="record-table-"] [data-testid^="row-id-"] {
   --t-background-primary:var(--ownbook-surface);
@@ -74,5 +74,5 @@ html.light [id^="record-table-"] [data-active="false"][data-focused="false"]:not
   background-color:var(--ownbook-surface);
 }
 html.light [id^="scroll-wrapper-settings-page-container-"] {
-  --t-background-primary:var(--ownbook-wash);
+  --t-background-primary:var(--ownbook-surface);
 }

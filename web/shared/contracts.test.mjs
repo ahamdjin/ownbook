@@ -206,6 +206,36 @@ test("only the referring parent can control a frame and unsubscribe detaches it"
     assert.match(errors[0], /workspace/i);
     assert.equal(errors[1], "offline");
   });
+  await t.test("each standalone tab remembers its selection without overwriting the next tab's default", async () => {
+    const { preferredBook, rememberBook } = await load("./workspace.ts");
+    const storage = () => {
+      const items = new Map();
+      return { setItem: (key, value) => items.set(key, value), getItem: key => items.get(key) ?? null };
+    };
+    const previous = ["localStorage", "sessionStorage"].map(key =>
+      [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+    const useTab = value => Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value });
+    const first = storage();
+    const books = [{ id: "a" }, { id: "b" }];
+    try {
+      Object.defineProperty(globalThis, "localStorage", { configurable: true, value: storage() });
+      useTab(first);
+      rememberBook("a", false, books);
+      useTab(storage());
+      assert.equal(preferredBook(), "a");
+      rememberBook("b", true, books);
+      useTab(first);
+      assert.equal(preferredBook(), "a");
+      rememberBook("a", false, books);
+      useTab(storage());
+      assert.equal(preferredBook(), "b");
+    } finally {
+      for (const [key, descriptor] of previous) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+        else delete globalThis[key];
+      }
+    }
+  });
   await t.test("saving a book refreshes only that book's widgets and preserves other workspaces", async () => {
     const { notifyBookUpdate, watchBookUpdates } = await load("./workspace.ts");
     const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
@@ -227,10 +257,10 @@ test("only the referring parent can control a frame and unsubscribe detaches it"
       notifyBookUpdate("b");
       signal("company");
       notifyBookUpdate("a");
-      assert.deepEqual(updates, ["b", "b", "local", "a", "local"]);
+      assert.deepEqual(updates, ["b", "b", "a", "local"]);
       stopB();
       notifyBookUpdate("b");
-      assert.equal(updates.length, 5);
+      assert.equal(updates.length, 4);
       localStorage.setItem = () => { throw Error("storage disabled"); };
       assert.doesNotThrow(() => notifyBookUpdate("a"));
     } finally {

@@ -26,7 +26,7 @@ def settle(path, entries):
     """Apply payments twice with the same request ID in the disposable book."""
     from decimal import Decimal
 
-    from test_accounting_api import api, test_server
+    from tests.test_accounting_api import api, test_server
 
     auth = api.issue(path.parent, path.stem, "write")
     base = "/books/" + path.stem
@@ -443,7 +443,7 @@ def main():
                 assert qbo_backup._sandbox is None
                 print("Checking original files with the QuickBooks connector disconnected", flush=True)
             if args.xero_connected_demo:
-                from xero_files.offline import TRIAL, connected_demo
+                from tests.xero_transport import TRIAL, connected_demo
 
                 trial = folder / "Trial Balance.csv"
                 trial.write_bytes(TRIAL)
@@ -452,7 +452,7 @@ def main():
                 if args.reuse_uploads:
                     config["reuse"] = {"company": "Offline Xero demo", "realm": "demo"}
             if args.accounting_only:
-                from test_accounting_api import test_server
+                from tests.test_accounting_api import test_server
                 endpoint = test_server.serve(folder)
             else:
                 endpoint = check_qbo_twenty.local(workspace.Registry(folder, False))

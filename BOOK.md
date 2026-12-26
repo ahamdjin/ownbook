@@ -10,7 +10,7 @@ From the project root on macOS, with the pinned Git submodules initialized, uv a
 python3 setup_book.py
 .venv/bin/python -B archive.py examples/journal.csv examples/controls.json
 .venv/bin/python -B book.py d049c16abc88bfd1db7223eac3eb5949d676b9973f196e65d5e24b45e07cc13c examples/accounts.json data/northline-linked.sqlite --audit
-.venv/bin/python -B -m unittest test_archive test_book
+.venv/bin/python -B -m unittest tests.test_archive tests.test_book
 .venv/bin/python -B benchmarks/integrated.py
 ```
 

@@ -13,6 +13,7 @@ import uvicorn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import create_app
+from tests.sample_book import initialize_sample
 import operations
 
 CHECK = r"""
@@ -97,9 +98,34 @@ try{
   await choice("Second ledger").waitFor();
   assert.equal(await choice("Northstar Studio").getAttribute("aria-current"),"true");
   assert.equal(await choice("Second ledger").getAttribute("aria-current"),null);
-  // Reopen on the second book, then leave its picker up while the other tab
-  // renames it. The editor must use the same name and revision as the row.
-  await picker.reload();
+  // Reload both tabs in one profile. Verify the actual records, not only
+  // the picker checkmark. The new book is empty and the sample has 22 rows.
+  const listUrl=process.argv[1]+"/twenty/transactions";
+  async function checkTab(tab, name, count){
+    const selected=tab.locator(".book-selector");
+    await selected.waitFor();
+    assert.ok((await selected.innerText()).includes(name),
+      "Expected "+name+" after reload, got "+await selected.innerText());
+    if(count) await tab.locator("tbody tr").filter({hasText:"INV-00014"}).waitFor();
+    else await tab.getByText("No matching transactions.",{exact:true}).waitFor();
+    assert.equal(await tab.locator("tbody tr").count(),count);
+  }
+  async function selectBook(tab, name){
+    await tab.locator(".book-selector").click();
+    await tab.locator("dialog button.row").filter({hasText:name}).click();
+    await tab.locator(".book-selector").filter({hasText:name}).waitFor();
+  }
+  await Promise.all([page.goto(listUrl),picker.goto(listUrl)]);
+  await Promise.all([checkTab(page,"Second ledger",0),checkTab(picker,"Northstar Studio",22)]);
+  await Promise.all([selectBook(page,"Northstar Studio"),selectBook(picker,"Second ledger")]);
+  await Promise.all([page.reload(),picker.reload()]);
+  await Promise.all([checkTab(page,"Northstar Studio",22),checkTab(picker,"Second ledger",0)]);
+  await selectBook(page,"Second ledger");
+  await Promise.all([checkTab(page,"Second ledger",0),checkTab(picker,"Second ledger",0)]);
+  console.log("PASS two Chrome tabs independently reload, swap and rejoin with the correct transactions");
+  // Leave the second picker up while the other tab renames its book.
+  await visit("accounts");
+  await picker.goto(process.argv[1]+"/twenty/overview?widget=workspaces");
   await choice("Second ledger").waitFor();
   assert.equal(await choice("Second ledger").getAttribute("aria-current"),"true");
   await selector.click();
@@ -332,7 +358,7 @@ def run(folder):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-        operations.initialize(folder, "Northstar Studio", sample=True)
+        initialize_sample(folder, "Northstar Studio")
         app = create_app(folder, port, [])
         from fastapi.responses import HTMLResponse
 

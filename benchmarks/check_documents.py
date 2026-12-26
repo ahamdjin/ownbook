@@ -12,6 +12,7 @@ import uvicorn
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import create_app
+from tests.sample_book import initialize_sample
 import operations
 
 # Exercise the actual built UI and a fresh, private sample book. The listener
@@ -88,7 +89,7 @@ def run(folder):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-        operations.initialize(folder / "books", "Sample", sample=True)
+        initialize_sample(folder / "books", "Sample")
         app = create_app(folder / "books", port, [])
         path, = (folder / "books").glob("*.sqlite")
         before = operations.snapshot(path)

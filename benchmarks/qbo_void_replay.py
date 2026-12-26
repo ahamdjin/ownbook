@@ -17,8 +17,8 @@ import import_review
 import portable
 import qbo_backup as b
 import qbo_outcomes
-from test_qbo_history import History
-from test_qbo_backup import FILE, START, END
+from tests.test_qbo_history import History
+from tests.test_qbo_backup import FILE, START, END
 
 
 def main():
