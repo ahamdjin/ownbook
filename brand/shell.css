@@ -1,3 +1,11 @@
+/* Keep the native loader's motion, reduced-motion handling and status text. */
+#root[data-ownbook-activation] img[src="/images/integrations/twenty-logo.svg"][alt=""] {
+  content: var(--ownbook-eyes);
+  color-scheme: light;
+}
+html.dark #root[data-ownbook-activation] img[src="/images/integrations/twenty-logo.svg"][alt=""] {
+  color-scheme: dark;
+}
 html.light #root :is(div,aside):has(#scroll-wrapper-scroll-wrapper-navigation-drawer):not(:has(iframe)),
 html.light #root :is(div,aside):has(a.navigation-drawer-item[href="/settings/profile"]):not(:has([data-page-surface="main"])):not(:has(iframe)) {
   background-color:var(--ownbook-background);

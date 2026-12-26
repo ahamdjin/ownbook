@@ -2,6 +2,8 @@
 
 OwnBook brings local bookkeeping, customer records and QuickBooks and Xero imports into one workspace. **This repository is a preview for synthetic data.** Keep the application on loopback. A fresh checkout includes no company records, credentials or preconfigured services.
 
+[Mac preview releases](https://github.com/ahamdjin/ownbook/releases) · [Standalone Docker setup](docker/README.md)
+
 [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Architecture](ARCHITECTURE.md)
 
 OwnBook is source-available under the [OwnBook Personal and Internal Business Use License 1.0](LICENSE). You can download, build and run unchanged OwnBook from this repository for personal and internal business use. It reserves modification, redistribution, hosting for others and product rebranding rights. Third-party components retain their own terms. The [optional conversion package](qbo_conversion/README.md) is excluded. Standard QuickBooks Online and Xero file imports use the shared core.

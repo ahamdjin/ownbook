@@ -1,5 +1,17 @@
 type Row = Record<string, any>;
 
+// Imports keep the source label verbatim. In the book, resolve its unique
+// name by ID so two same-named fields match the picker and CSV columns.
+// Printed documents and locally posted values keep their original snapshots.
+export function displayFields(fields: Row, definitions: Row[] = [], paper = false) {
+  if (paper) return Object.values<Row>(fields).filter(field => field.print);
+  const names = new Map(definitions.map(def => [def.id, def.label]));
+  return Object.entries<Row>(fields).map(([id, field]) => {
+    const label = field.definition != null && names.get(id);
+    return label && label !== field.label ? { ...field, label } : field;
+  });
+}
+
 export const rawFields = (fields: Row = {}) =>
   Object.fromEntries(Object.entries(fields).map(([key, x]) => [key, x.value]));
 

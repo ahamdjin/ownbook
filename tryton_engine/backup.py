@@ -14,11 +14,34 @@ from uuid import uuid4
 import operations
 from migration import require
 from tryton_engine import ROOT, STORE, audit, exists, state
+from tryton_engine.cluster import PORT, TEST
+
+
+def _postgres(tool, *args):
+    """Keep the dump and the checked book on the same configured cluster."""
+    if TEST is not None:
+        binary = ROOT / "data/migration-audit/pg-tools/local/bin" / tool
+        if tool == "pg_restore":
+            return [binary, *args], None
+        return [
+            binary, "-h", "127.0.0.1", "-p", str(PORT), "-w", *args,
+        ], {"PGPASSWORD": (STORE / "pg.pass").read_text().strip()}
+    return [
+        "docker",
+        "--context",
+        "colima-ledgerarchive",
+        "exec",
+        "-i",
+        "ledgerarchive-accounting-pg",
+        tool,
+        *args,
+    ], None
 
 
 def backup(key):
     require(re.fullmatch("[a-f0-9]{32}", key), "Invalid workspace ID")
-    path = ROOT / "data/workspaces" / (key + ".sqlite")
+    data = STORE if TEST is not None else ROOT / "data"
+    path = data / "workspaces" / (key + ".sqlite")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     folder = STORE / "backups" / key / (stamp + "-" + uuid4().hex[:8])
     folder.mkdir(parents=True, mode=0o700)
@@ -42,25 +65,13 @@ def backup(key):
                 == (state(conn)["tid"],),
                 "Mismatched local copy",
             )
-        docker = [
-            "docker",
-            "--context",
-            "colima-ledgerarchive",
-            "exec",
-            "-i",
-            "ledgerarchive-accounting-pg",
-        ]
         dump = folder / "accounting.dump"
+        command, env = _postgres("pg_dump", "-U", "tryton", "-Fc", "-d", "la_" + key)
         with dump.open("xb") as output:
-            subprocess.run(
-                [*docker, "pg_dump", "-U", "tryton", "-Fc", "-d", "la_" + key],
-                stdout=output,
-                check=True,
-            )
+            subprocess.run(command, stdout=output, env=env, check=True)
+        command, env = _postgres("pg_restore", "--list")
         with dump.open("rb") as source:
-            inventory = subprocess.check_output(
-                [*docker, "pg_restore", "--list"], stdin=source
-            )
+            inventory = subprocess.check_output(command, stdin=source, env=env)
             for table in (
                 b"account_move",
                 b"account_move_line",

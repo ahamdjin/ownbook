@@ -14,6 +14,18 @@ html.light {
   --t-accent-accent3: var(--ownbook-soft-mint) !important;
 }
 
+/* Twenty uses the light text role for hints and neutral links. Keep them
+   legible on the book canvas without changing disabled controls or PDFs. */
+html:is(.light,.dark) :is(input, textarea, [role="combobox"]):not(:disabled, [data-disabled], [aria-disabled="true"]) {
+  --t-font-color-light: color-mix(in srgb, var(--t-font-color-tertiary), var(--t-font-color-secondary));
+}
+html:is(.books,.ledger-preferences) textarea:enabled::placeholder {
+  color: var(--t-font-color-light);
+}
+html:is(.light,.dark) :is([data-variant="link"], a[href]):not(:disabled, [data-disabled], [aria-disabled="true"], [data-loading]) {
+  --t-font-color-light: var(--t-font-color-secondary);
+}
+
 /* Native solid accent actions only. Neutral, danger, disabled and loading
    controls retain their own Twenty treatment. */
 html:is(.light,.dark) :is(button,a)[data-variant="solid"][data-color="accent"]:not(:disabled,[data-disabled],[aria-disabled="true"],[data-loading]) {

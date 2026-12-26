@@ -63,7 +63,7 @@ export function Planning({ b, open, action, busy }: any) {
                   >
                     {numberOf(a)} · {a.detail.description}
                     <span>
-                      <SignedMoney value={a.total} kind={a.kind} />
+                      <SignedMoney value={a.displayTotal ?? a.total} kind={a.kind} />
                     </span>
                   </Action>
                 ))}

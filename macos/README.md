@@ -1,6 +1,6 @@
 # OwnBook for Mac
 
-The local preview targets Apple Silicon and macOS 14+. It opens the existing Twenty workspace in a browser. Read [Start Here](Start%20Here.txt) for setup and limits. Allow several minutes for initial installation and startup. Use only synthetic data. The preview has a local ad hoc signature. There is no Apple Developer ID signature or notarization.
+The local preview runs on Apple Silicon. Built-in services require macOS 15 or later. On macOS 14, use Docker Desktop. Allow 8 GB of free storage and an internet connection for first setup. A browser opens the workspace. Read [Start Here](Start%20Here.txt) for setup and limits. Use only synthetic data. The preview has a local ad hoc signature. There is no Apple Developer ID signature or notarization.
 
 ## Build
 
@@ -18,6 +18,8 @@ From the configured project root, run `.venv/bin/python -B macos/build.py`. Use 
 
 When the earlier preview holds only the original Northstar Studio sample book at version zero, the default launch uses an isolated empty workspace under clean/ and the ledgerarchive-blank Docker project prefix. Hold Option while launching to use the earlier preview. The original books, saved imports and CRM data remain in the original profile. Close the launcher before switching. The --previous argument selects the same path for testing. To check the older workspace with check_browser.mjs, set LA_TEST_PREVIOUS=1.
 
+For a complete local Mac installation, follow the [cold recovery procedure](RECOVERY.md). A matched accounting export alone omits the native CRM, its files and the shared provider archive.
+
 ## Isolation
 
 The install stores files in ~/Library/Application Support/OwnBook Mac. Docker Desktop uses desktop-linux. Colima uses colima-ownbook-mac. The launcher stores the selected context on first run. Keep the matching Docker volumes together with the private files. The preview uses 28325 for Twenty, 28317 for the ledger, and 25488 for Tryton PostgreSQL, all on loopback. Secondary workspaces use the existing dynamically selected port range. Closing the launcher requests an orderly stop. It does not remove databases or shut down a shared Docker daemon.
@@ -26,9 +28,30 @@ Before wider distribution, validate on another Mac with Docker Desktop, review t
 
 ## Disk image
 
-Run `uvx --from 'dmgbuild==1.6.7' python -B macos/dmg.py 'output/mac/builds.noindex/v012/OwnBook for Mac'` from the project root, substituting the tested app folder for future builds. The [packager](dmg.py) creates the versioned DMG in Downloads, checks the runtime hash and app signature, then mounts it read-only to compare the app and verify the Applications shortcut. It leaves an existing DMG untouched. The preview still requires local Docker and uses an ad hoc signature.
+Open the DMG, drag **OwnBook** onto **Applications**, eject the image and open the copy in Applications. Read **Start Here.txt** in the image before first use. No Apple developer account is needed. This is an ad hoc signed app in an unsigned, unnotarized disk image. macOS may warn that it cannot verify the developer or prevent opening the app. Keep macOS protections enabled.
 
-Existing installations continue using their original support folder and Docker volumes.
+On first use, keep the launcher open while it prepares the local services. It reuses Docker Desktop when available. Otherwise macOS 15 or newer can use the included Colima tools and a dedicated local VM. The first launch downloads the VM image when needed and any missing service images. If setup reports a failed download, check the connection and free space, then choose **Retry**. Existing installations keep their original support folder and engine.
+
+### Quitting during setup
+
+Use **Stop and quit** or close the launcher. Reopen the same app to continue. Partial downloads may restart. Completed images, database volumes and setup markers stay in place.
+
+[The shell launcher](launch.sh) reserves stdin for commands. [Startup control](startup_control.py) isolates the clients that start Colima and pull images. A stop request interrupts those clients. It never calls Docker shutdown or removes volumes. [The setup worker](first_run.py) checks for Stop between durable steps. It allows active database migrations and accounting template initialization to finish before stopping the app services. Creating the workspace and recording its ID stay together. Installing the extension, publishing routes and opening a book also finish their current step before exit. Closing during a database step can take a minute or more. The launcher shows elapsed time.
+
+Run [the startup checks](check_startup.py) and [the packaged outage checks](check_offline.py) for changes here. For a release test, use a fresh disposable home, quit during the initial VM download, then quit during the first database setup. Check for a clean exit, stopped app containers, no host listeners and intact volumes. Reopen that same profile and verify a single workspace, one matching ledger and unchanged balances after restarting.
+
+### Package a tested build
+
+From the repository root, set `stage` to the build directory containing the tested `OwnBook for Mac` folder. Use a new release directory for each build.
+
+```sh
+stage=output/mac/builds.noindex/quit-Cp1T7W6B
+release=output/mac/releases/0.1.5-Cp1T7W6B
+uvx --from 'dmgbuild==1.6.7' python -B macos/dmg.py "$stage/OwnBook for Mac" --output-dir "$release"
+(cd "$release" && shasum -a 256 -c *.dmg.sha256)
+```
+
+The [packager](dmg.py) checks the app signature, file modes and runtime hash. It verifies the image with `hdiutil`, mounts it read-only, checks the guide and Applications link, and compares both the mounted app and a temporary copy against the input. It writes the DMG and SHA-256 file only after verification. Without `--output-dir` it uses `release` inside the build directory. Existing images and checksum files are never replaced.
 
 ## 0.1.2 launcher checks
 
@@ -41,6 +64,8 @@ Run `node benchmarks/check_import_errors.mjs` from the project root with the dev
 The packaged Compose configuration probes PostgreSQL, Redis and the server every second during startup, then returns to five-second health checks. The local test used Compose 2.37.3 and Docker Engine 29.5.2 with start_interval support. The launcher starts the database and Redis before checking the database container and image against the verified marker. A container change on upgrade can trigger one full setup check.
 
 On a verified restart, the worker registers recurring jobs on its normal entrypoint after the server becomes healthy. First setup keeps registration on the server after migrations. Secondary workspaces keep their own setup. The launcher still verifies the workspace identity and synchronizes accounting views before signaling Ready. Only initial book creation constructs an extra application instance.
+
+The [desktop worker configuration](preview_runtime.py) disables the network marketplace scan and removes its previous schedule on upgrade. Other schedules and queued jobs stay intact. The worker receives the quit signal directly so it can finish active jobs before Redis saves pending work.
 
 Run `.venv/bin/python -B macos/check_startup.py` to test the startup branches without touching Docker or any local books. Time saved-book restarts separately from installation, Docker boot and database upgrades. Check the dashboard after login, worker registration, and balances in all test books.
 

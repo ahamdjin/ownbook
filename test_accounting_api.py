@@ -29,6 +29,20 @@ class IntegrationAPI(TestCase):
             test_server.serve(self.folder, [(demo / "archive.sqlite", None)])
         )
 
+    def test_failed_workspace_setup_never_posts_a_book(self):
+        folder = self.folder / "isolated" / "workspaces"
+        first = operations.initialize(folder, "First")
+        token = api.issue(folder, "setup", "provision")
+        with (
+            test_server.serve(folder, integrated=True) as port,
+            patch.object(test_server.app, "initialize", wraps=operations.initialize) as create,
+            patch.object(test_server.app.workspace.Registry, "provision",
+                         side_effect=ValueError("Workspace setup failed")),
+        ):
+            test_server.http(port, token, "/books", {"name": "Second"}, 400)
+            create.assert_not_called()
+            self.assertEqual(list(folder.glob("*.sqlite")), [folder / (first + ".sqlite")])
+
     def test_existing_workspace_loads_during_provisioning(self):
         from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
@@ -63,7 +77,42 @@ class IntegrationAPI(TestCase):
     def send(self, secret, route, body=None, status=200, **extra):
         return test_server.http(self.port, secret, route, body, status, extra)
 
-    def test_native_sync_blocks_browser_switch_and_creation_until_finished(self):
+    def test_main_book_can_save_while_another_tab_creates_a_workspace(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        folder = self.folder / "concurrent" / "workspaces"
+        primary = operations.initialize(folder, "Primary")
+        setup = api.issue(folder, "setup", "provision")
+        writer = api.issue(folder, primary, "write")
+        entered, release = Event(), Event()
+
+        def hold_setup(*args, **kwargs):
+            entered.set()
+            self.assertTrue(release.wait(10))
+            raise ValueError("Stop before launching the synthetic workspace")
+
+        with (
+            patch.object(test_server.app.workspace.Registry, "provision", side_effect=hold_setup),
+            patch.object(test_server.app.ledger_views, "sync") as sync,
+            test_server.serve(folder, integrated=True) as port,
+            ThreadPoolExecutor(1) as pool,
+        ):
+            creating = pool.submit(test_server.http, port, setup, "/books", {"name": "Next"}, 400)
+            try:
+                self.assertTrue(entered.wait(5))
+                test_server.http(port, writer, "/books/" + primary + "/actions", {
+                    "op": "company", "name": "Primary updated", "version": 0, "request": "rename-main",
+                }, 200)
+                sync.assert_called_once_with(folder / (primary + ".sqlite"))
+                self.assertFalse(creating.done())
+            finally:
+                release.set()
+            creating.result()
+            state = test_server.http(port, writer, "/books/" + primary)
+            self.assertEqual(state["company"]["name"], "Primary updated")
+
+    def test_native_sync_protects_the_saving_secondary_from_suspension(self):
         from concurrent.futures import ThreadPoolExecutor
         from http.client import HTTPConnection
         from threading import Event
@@ -71,8 +120,7 @@ class IntegrationAPI(TestCase):
 
         folder = self.folder / "integrated" / "workspaces"
         folder.mkdir(parents=True)
-        key = operations.initialize(folder, "Private")
-        writer = api.issue(folder, key, "write")
+        primary = operations.initialize(folder, "Private")
         started, release = Event(), Event()
 
         def syncing(path):
@@ -99,11 +147,21 @@ class IntegrationAPI(TestCase):
             test_server.serve(folder, integrated=True) as port,
             ThreadPoolExecutor(1) as pool,
         ):
+            key = operations.initialize(folder, "Second")
+            other = operations.initialize(folder, "Third")
+            for book_id in (key, other):
+                business = test_server.app.workspace.Business.new(folder.parent / "businesses" / book_id)
+                (business.root / "ready").write_text(book_id)
+            writer = api.issue(folder, key, "write")
             job = pool.submit(test_server.http, port, writer, "/books/" + key + "/actions",
                               {"op": "syncViews"})
             try:
                 self.assertTrue(started.wait(5))
-                for route in ("/" + key + "/open", ""):
+                status, result = browser("/" + primary + "/open")
+                self.assertEqual(status, 200)
+                self.assertEqual(len(result["ticket"]), 64)
+                self.assertFalse(job.done())
+                for route in ("/" + other + "/open", ""):
                     status, result = browser(route)
                     self.assertEqual(status, 400)
                     self.assertIn("saving", result["error"])
@@ -111,7 +169,7 @@ class IntegrationAPI(TestCase):
             finally:
                 release.set()
             self.assertTrue(job.result()["changed"])
-            status, result = browser("/" + key + "/open")
+            status, result = browser("/" + primary + "/open")
             self.assertEqual(status, 200)
             self.assertEqual(len(result["ticket"]), 64)
 

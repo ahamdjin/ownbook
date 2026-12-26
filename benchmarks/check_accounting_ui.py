@@ -1,4 +1,4 @@
-"""Verify the built local UI using two disposable books and no publishing."""
+"""Verify the built local UI using disposable books and no publishing."""
 import json
 import socket
 import subprocess
@@ -28,7 +28,8 @@ assert.equal(flow({...deposit,lines:[{account:1,value:500},{account:2,value:-500
 assert.equal(flow({...deposit,correction:"Reverse"}).delta,500);
 assert.equal(flow({...deposit,original:20,lines:[{account:1,value:-500},{account:4,value:500}]}).delta,-500);
 const browser=await chromium.launch({channel:"chrome",headless:true});
-const page=await browser.newPage();
+const context=await browser.newContext();
+const page=await context.newPage();
 page.setDefaultTimeout(6000);
 const visit=slug=>page.goto(process.argv[1]+"/twenty/"+slug);
 const button=name=>page.getByRole("button",{name,exact:true});
@@ -37,6 +38,21 @@ const rows=page.locator("tbody tr");
 const errors=[];
 page.on("pageerror",err=>errors.push(err.message));
 try{
+  const desktop=page.viewportSize();
+  for(const width of [360,desktop.width]){
+    await page.setViewportSize({width,height:desktop.height});
+    await visit("settings?page=invoicing/branding");
+    const group=page.locator(".pref-group").filter({hasText:"Invoice defaults"});
+    await group.waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(await group.evaluate(card=>{
+      const links=Array.from(card.querySelectorAll("a"));
+      return links.length>=2 && card.scrollWidth<=card.clientWidth+1 &&
+        links.every(link=>link.scrollWidth<=link.clientWidth+1 &&
+          Array.from(link.querySelectorAll("span")).every(s=>s.scrollWidth<=s.clientWidth+1));
+    }),"Related settings clipped at "+width+"px");
+  }
+  console.log("PASS related settings fit phone and desktop widths");
   await visit("transactions");
   const partial=rows.filter({hasText:"INV-00014"});
   await partial.waitFor();
@@ -66,10 +82,145 @@ try{
   await page.locator("summary").click();
   await page.getByRole("checkbox",{name:"Credit",exact:true}).click();
   await selector.click();
+  // Leave the real workspace picker open in a second tab during creation.
+  const picker=await page.context().newPage();
+  picker.setDefaultTimeout(6000);
+  picker.on("pageerror",err=>errors.push(err.message));
+  await picker.goto(process.argv[1]+"/twenty/overview?widget=workspaces");
+  const choice=name=>picker.locator(".row").filter({hasText:name});
+  await choice("Northstar Studio").waitFor();
+  assert.equal(await choice("Second ledger").count(),0);
   await button("New workspace").click();
   await page.getByLabel("Workspace name").fill("Second ledger");
   await button("Create workspace").click();
   await selector.filter({hasText:"Second ledger"}).waitFor();
+  await choice("Second ledger").waitFor();
+  assert.equal(await choice("Northstar Studio").getAttribute("aria-current"),"true");
+  assert.equal(await choice("Second ledger").getAttribute("aria-current"),null);
+  // Reopen on the second book, then leave its picker up while the other tab
+  // renames it. The editor must use the same name and revision as the row.
+  await picker.reload();
+  await choice("Second ledger").waitFor();
+  assert.equal(await choice("Second ledger").getAttribute("aria-current"),"true");
+  await selector.click();
+  await button("Rename current").click();
+  await page.getByLabel("Book name").fill("Second renamed");
+  await button("Save").click();
+  await choice("Second renamed").waitFor();
+  await picker.getByRole("button",{name:"Rename current"}).click();
+  const bookName=picker.getByLabel("Book name");
+  assert.equal(await bookName.inputValue(),"Second renamed");
+  // An edit already in progress must not inherit a newer revision and
+  // silently overwrite another tab's change. Back must refresh the row.
+  await bookName.fill("Unsubmitted draft");
+  await selector.click();
+  await button("Rename current").click();
+  await page.getByLabel("Book name").fill("Latest name");
+  await button("Save").click();
+  await selector.filter({hasText:"Latest name"}).waitFor();
+  assert.equal(await bookName.inputValue(),"Unsubmitted draft");
+  await picker.getByRole("button",{name:"Save",exact:true}).click();
+  await picker.getByRole("alert").filter({hasText:"Books changed in another tab"}).waitFor();
+  await picker.getByRole("button",{name:"Back",exact:true}).click();
+  await choice("Latest name").waitFor();
+  await picker.getByRole("button",{name:"Rename current"}).click();
+  assert.equal(await bookName.inputValue(),"Latest name");
+  await bookName.fill("Second ledger");
+  const saved=picker.waitForResponse(r=>r.request().method()==="POST" &&
+    /\/api\/books\/[a-f0-9]{32}$/.test(new URL(r.url()).pathname));
+  await picker.getByRole("button",{name:"Save",exact:true}).click();
+  assert.equal((await saved).status(),200);
+  // The host normally closes this embedded picker on save.
+  await picker.reload();
+  await choice("Second ledger").waitFor();
+  await page.reload();
+  await selector.filter({hasText:"Second ledger"}).waitFor();
+  console.log("PASS two open tabs rename the same book in turn without stale edits");
+  // Give the picker a host binding. Keep creation and directory reads real,
+  // simulating only the remote workspace addresses and the ticket service.
+  const config=JSON.parse((await import("node:fs")).readFileSync("../twenty/workspace.json","utf8"));
+  const {defaultHost}=config;
+  let creates=0, created;
+  const opens=[];
+  await picker.route("**/api/books",async route=>{
+    const response=await route.fetch();
+    const data=await response.json();
+    if(route.request().method()==="POST"){
+      creates++;
+      created=data.id;
+    }else{
+      data.books.find(b=>b.name==="Northstar Studio").origin=defaultHost;
+    }
+    await route.fulfill({response,json:data});
+  });
+  await picker.route("**/api/books/*/open",async route=>{
+    opens.push(new URL(route.request().url()).pathname);
+    await route.fulfill({status:503,json:{error:"Ticket service unavailable"}});
+  });
+  await picker.reload();
+  await picker.getByRole("button",{name:"New workspace"}).click();
+  await picker.getByLabel("Workspace name").fill("Recovery test");
+  await picker.getByRole("button",{name:"Create workspace"}).click();
+  await picker.getByRole("alert").filter({hasText:"was created"}).waitFor();
+  await choice("Recovery test").click();
+  await picker.getByRole("alert").filter({hasText:/^Ticket service unavailable$/}).waitFor();
+  assert.equal(creates,1);
+  assert.ok(created);
+  assert.deepEqual(opens,Array(2).fill("/api/books/"+created+"/open"));
+  assert.equal(await choice("Northstar Studio").getAttribute("aria-current"),"true");
+  assert.match(await selector.innerText(),/Second ledger/);
+  console.log("PASS retry opens the created book by ID and leaves the other tab alone");
+  // Exercise the actual host router with the socket intercepted. Only a
+  // navigation with a valid arrival can acknowledge a pending handoff.
+  let registered;
+  await picker.routeWebSocket(url=>url.pathname==="/workspace-tab",socket=>{
+    registered(new URL(socket.url()).searchParams.get("arrival"));
+    socket.send("b".repeat(32));
+  });
+  await picker.addInitScript(value=>{window.ownBookWorkspace=value}, {...config,bookOrigin:process.argv[1]});
+  await picker.route("**/verify*",r=>r.fulfill({contentType:"text/html",body:"<body></body>"}));
+  const arrival="a".repeat(32);
+  for(const [hash,expected] of [["#ownbook-arrival="+arrival,arrival],["#keep",null]]){
+    const connected=new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(Error("Missing workspace registration")),6000);
+      registered=value=>{clearTimeout(timeout);resolve(value)};
+    });
+    await picker.goto(process.argv[1]+"/verify?step="+(expected?"switch":"reload")+hash);
+    await picker.addScriptTag({path:"../twenty/accounting-routes.js"});
+    assert.equal(await connected,expected);
+    assert.equal(new URL(picker.url()).hash,expected?"":hash);
+  }
+  console.log("PASS workspace redirect registers its own arrival and preserves unrelated fragments");
+  // A native dialog can dismiss its child iframe even when the picker has
+  // disabled Close. Hold an open request in flight and try Escape in Chrome.
+  await picker.route(defaultHost+"/test-host",route=>route.continue({url:process.argv[1]+"/test-host"}));
+  await picker.goto(defaultHost+"/test-host");
+  await picker.evaluate((await import("node:fs")).readFileSync("../twenty/accounting-routes.js","utf8"));
+  await picker.evaluate(()=>document.dispatchEvent(new Event("ledger-workspaces")));
+  const dialog=picker.getByRole("dialog",{name:"Workspaces"});
+  const embedded=dialog.frameLocator("iframe");
+  let releaseOpen;
+  const pending=new Promise(resolve=>{releaseOpen=resolve});
+  await picker.route("**/api/books/*/open",async route=>{
+    await pending;
+    await route.fulfill({status:503,json:{error:"Please retry"}});
+  });
+  const opening=picker.waitForRequest(req=>req.url().endsWith("/"+created+"/open"),{timeout:5000});
+  const recovery=embedded.locator("button.row").filter({hasText:"Recovery test"});
+  await Promise.all([opening,recovery.click({timeout:5000})]);
+  await dialog.focus();
+  await picker.keyboard.press("Escape");
+  await picker.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  const stillOpen=await dialog.isVisible();
+  releaseOpen();
+  assert.ok(stillOpen,"Escape discarded an in-flight workspace switch");
+  await embedded.getByRole("alert").filter({hasText:"Please retry"}).waitFor({timeout:5000});
+  await embedded.getByRole("button",{name:"Close",exact:true}).press("Escape");
+  await dialog.waitFor({state:"detached",timeout:3000});
+  assert.match(await selector.innerText(),/Second ledger/);
+  console.log("PASS Escape keeps a pending switch alive and dismisses an idle picker");
+  await picker.close();
+  console.log("PASS an open picker sees the new book without changing the active book");
   assert.equal(await page.getByRole("columnheader",{name:"Credit"}).count(),0);
   await visit("transactions");
   await page.getByText("No matching transactions.",{exact:true}).waitFor();
@@ -183,6 +334,12 @@ def run(folder):
         port = sock.getsockname()[1]
         operations.initialize(folder, "Northstar Studio", sample=True)
         app = create_app(folder, port, [])
+        from fastapi.responses import HTMLResponse
+
+        @app.get("/test-host")
+        def test_host():
+            return HTMLResponse("<body></body>")
+
         sample, = folder.glob("*.sqlite")
         before = sample.read_bytes()
         snapshot = operations.snapshot(sample)
@@ -208,7 +365,7 @@ def run(folder):
             )
             assert result.returncode == 0
             assert sample.read_bytes() == before
-            assert sorted(len(operations.snapshot(p)["acts"]) for p in folder.glob("*.sqlite")) == [0, 22]
+            assert sorted(len(operations.snapshot(p)["acts"]) for p in folder.glob("*.sqlite")) == [0, 0, 22]
         finally:
             server.should_exit = True
             thread.join(timeout=5)

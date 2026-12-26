@@ -86,6 +86,7 @@ def stage_application(tree):
     for f in Path("twenty").glob("*.js"):
         copy(f)
     copy("macos/first_run.py", "first_run.py")
+    copy("macos/startup_control.py", "startup_control.py")
     copy("macos/verify_sources.py", "verify_sources.py")
     # Isolate all endpoints from a developer installation, including the URLs emitted by the SDK.
     for p in tree.rglob("*"):

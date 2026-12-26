@@ -1,6 +1,8 @@
 """Read-only lookups against the local Twenty instance. Never send books to CRM."""
 
 import http.client
+import threading
+import time
 import workspace
 import json
 from decimal import Decimal
@@ -130,6 +132,24 @@ def directory():
                 raise ValueError("Invalid directory pagination")
             seen.add(cursor)
     return rows
+
+
+class DirectoryReads:
+    """Share a dashboard refresh across frames of one book. Writes always read live."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._expires = 0
+        self._rows = None
+
+    def read(self):
+        with self._lock:
+            if self._rows is None or time.monotonic() >= self._expires:
+                # Only a complete read can replace the snapshot. Never extend
+                # the window on a hit or return stale names after a failure.
+                self._rows = directory()
+                self._expires = time.monotonic() + 1
+            return self._rows
 
 
 def attach_directory(book, rows):

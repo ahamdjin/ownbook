@@ -10,11 +10,13 @@ import logging
 import os
 import re
 import threading
+import uuid
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import (
     FileResponse,
     JSONResponse,
@@ -80,7 +82,10 @@ def create_app(folder, port, archives, *, registry=None):
                 ledger_views.sync(path(key))
             except Exception:
                 logging.getLogger(__name__).warning("OwnBook views pending for %s", key)
-                result["warning"] = "Saved to the ledger. OwnBook views need a refresh."
+                result["warning"] = (
+                    "Saved to the ledger. Lists may be out of date. "
+                    "Use Settings → Book details → Refresh views. Do not save again."
+                )
         return result
 
     def books():
@@ -91,9 +96,11 @@ def create_app(folder, port, archives, *, registry=None):
             if not re.fullmatch("[0-9a-f]{32}", f.stem):
                 continue
             with book.readonly(f) as db:
-                name, sample, source = db.execute("SELECT name,sample,source FROM company").fetchone()
+                name, sample, source, version = db.execute(
+                    "SELECT name,sample,source,version FROM company"
+                ).fetchone()
                 binding = company_sources.read(db) if source else None
-            row = {"id": f.stem, "name": name, "sample": sample,
+            row = {"id": f.stem, "name": name, "sample": sample, "version": version,
                    "_snapshot": source, "_binding": binding}
             if integrated:
                 row["origin"] = registry.origin(f.stem)
@@ -322,6 +329,22 @@ def create_app(folder, port, archives, *, registry=None):
         ensure_default_book()
         return FileResponse(WEB / "index.html")
 
+    @app.websocket("/workspace-tab")
+    async def workspace_tab(socket: WebSocket):
+        # Only a secondary host needs protection from capacity management.
+        origin = socket.headers.get("origin", "")
+        if (socket.headers.get("host") != f"127.0.0.1:{port}"
+                or origin == TWENTY_ORIGIN or not registry.allowed(origin)):
+            await socket.close()
+            return
+        with registry.tab(origin, socket.query_params.get("arrival")) as token:
+            try:
+                await socket.accept()
+                await socket.send_text(token)
+                await socket.receive_text()  # A host holds the connection until pagehide.
+            except WebSocketDisconnect:
+                pass
+
     @app.get("/api/books")
     def listing():
         candidates = sources()
@@ -352,7 +375,7 @@ def create_app(folder, port, archives, *, registry=None):
         try:
             # Admit before building the book and release only after the
             # initial native projection. Browser and versioned API share this.
-            with registry.switching():
+            with registry.switching(tab=p.get("workspaceTab")):
                 return create_workspace(p)
         finally:
             creating.release()
@@ -378,9 +401,16 @@ def create_app(folder, port, archives, *, registry=None):
         if not integrated:
             return {"id": build(p, folder, source)}
         with tempfile.TemporaryDirectory(dir=folder) as tmp:
-            key = build(p, Path(tmp), source)
-            business = registry.provision(key, name)
-            workspace.private(business.root / "workflow-setup.pending", key)
+            # Staging SQLite alone does not stage Tryton. A permanent database
+            # must only be created once the new workspace can accept the book.
+            workspace_id = uuid.uuid4()
+            key = workspace_id.hex
+
+            def finish_book(business):
+                workspace.private(business.root / "workflow-setup.pending", key)
+                build(p, Path(tmp), source, workspace_id=workspace_id)
+
+            business = registry.provision(key, name, before_ready=finish_book)
             os.link(Path(tmp) / (key + ".sqlite"), path(key))
         token = workspace.active.set(business)
         try:
@@ -389,12 +419,12 @@ def create_app(folder, port, archives, *, registry=None):
             workspace.active.reset(token)
 
     @app.post("/api/books/{key}/open")
-    def switch_workspace(key: str):
+    def switch_workspace(key: str, p: dict | None = None):
         require(path(key).is_file(), "Unknown workspace")
-        ticket = registry.open(key, lambda: after_save(key, {}))
+        ticket = registry.open(key, lambda: after_save(key, {}), tab=(p or {}).get("workspaceTab"))
         return {"ticket": ticket}
 
-    def build(p, destination, source):
+    def build(p, destination, source, *, workspace_id=None):
         if source:
             f, key, roles, controls = source
             with book.readonly(f) as db:
@@ -404,9 +434,10 @@ def create_app(folder, port, archives, *, registry=None):
                     sample="qbo-demo" in f.parts
                     or controls.get("qbo", {}).get("sample", False),
                     source=(db, key, roles),
+                    workspace_id=workspace_id,
                 )
         else:
-            created = initialize(destination, p["name"])
+            created = initialize(destination, p["name"], workspace_id=workspace_id)
         return created
 
     @app.get("/api/books/{key}/crm/fields")
@@ -885,6 +916,12 @@ def create_app(folder, port, archives, *, registry=None):
                     return result
         raise ValueError("Unknown archive")
 
+    # Each of the two running workspaces has its own host, key and read lock.
+    # A switch cannot share contacts with another book or block its lookup.
+    @lru_cache(maxsize=2)
+    def directory_reads(book_id, target):
+        return crm.DirectoryReads()
+
     @app.get("/api/books/{key}")
     def view(key: str, start: str | None = None, end: str | None = None, native: bool = False):
         data = snapshot(path(key), start, end)
@@ -922,7 +959,7 @@ def create_app(folder, port, archives, *, registry=None):
         data["delivery"] = delivery.state(path(key))
         if workspace.target(crm.KEY)[1].exists():
             try:
-                crm.attach_directory(data, crm.directory())
+                crm.attach_directory(data, directory_reads(key, workspace.target(crm.KEY)).read())
             except ValueError:
                 data["directoryWarning"] = (
                     "OwnBook is unavailable. Showing saved names from this book."
@@ -974,7 +1011,7 @@ def create_app(folder, port, archives, *, registry=None):
 
     @app.post("/api/books/{key}/delivery")
     def deliver_invoice(key: str, p: dict):
-        with registry.saving():
+        with registry.saving(key):
             return delivery.handle(path(key), p, port)
 
     @app.post("/api/books/{key}/preview")
@@ -1001,7 +1038,7 @@ def create_app(folder, port, archives, *, registry=None):
 
     @app.post("/api/books/{key}")
     def write(key: str, p: dict):
-        with registry.saving():
+        with registry.saving(key):
             return write_and_sync(key, p)
 
     def write_and_sync(key, p):

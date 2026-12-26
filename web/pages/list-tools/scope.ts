@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { sendHost, listenHost } from "../../host";
-import type { R } from "../../format";
+import { historyStatus, type R } from "../../format";
 import { total } from "../../workflow-format";
 
 type Scope = { ids: Set<string> | null; state: "loading" | "error" | "ready" };
@@ -36,7 +36,12 @@ export function useListScope(book: R, enabled: boolean, page: string) {
         );
       currencies.push([r.recordId, precisions.get(r.currency)]);
     }
-    sendHost({ type: "ledger:scope-ready", currencies });
+    const history = [];
+    for (const row of book.acts || []) {
+      const state = historyStatus(row, book.today);
+      if (state && row.recordId) history.push([row.recordId, state]);
+    }
+    sendHost({ type: "ledger:scope-ready", currencies, history });
     return unsubscribe;
   }, [book, enabled, page]);
   return useMemo(() => {

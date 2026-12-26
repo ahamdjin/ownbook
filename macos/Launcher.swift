@@ -21,13 +21,16 @@ final class Launcher: NSObject, ObservableObject, NSApplicationDelegate {
     @Published var failed = false
     private var process: Process?
     private var input: Pipe?
-    private var quitting = false
+    @Published private(set) var quitting = false
+    @Published private(set) var startedAt = Date()
     private var buffer = ""
 
     func start() {
         guard process == nil else { return }
         message = "Checking local services…"
         failed = false
+        startedAt = Date()
+        buffer = ""
         let task = Process(), stream = Pipe(), commands = Pipe()
         task.executableURL = URL(fileURLWithPath: "/bin/bash")
         task.arguments = [Bundle.main.resourceURL!.appendingPathComponent("launch.sh").path]
@@ -97,7 +100,8 @@ final class Launcher: NSObject, ObservableObject, NSApplicationDelegate {
         if !quitting {
             quitting = true
             ready = false
-            message = "Finishing the current step and stopping local services…"
+            startedAt = Date()
+            message = "Stopping local services after any active database work finishes…"
             send("stop")
         }
         return .terminateLater
@@ -144,8 +148,17 @@ struct LaunchView: View {
                     Button("Open in browser") { launcher.send("open") }.keyboardShortcut(.defaultAction)
                 }
             } else {
-                Text("Your browser will open automatically. First setup can take several minutes.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if !launcher.quitting {
+                    Text("Your browser will open automatically. First setup can take several minutes.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Text(launcher.startedAt, style: .timer).monospacedDigit().foregroundStyle(.secondary)
+                    Spacer()
+                    if !launcher.quitting {
+                        Button("Stop and quit") { NSApp.terminate(nil) }
+                    }
+                }
             }
         }.padding(24).frame(width: 440)
     }

@@ -247,6 +247,7 @@ def verify_evidence(state, controls, originals, rows):
     from collections import defaultdict
     from migration import cents
     from import_review import original_lines
+    from qbo_inventory import sale_proof, sale_summary
     from xero_files.document_lines import display_items
 
     roles = (controls.get("xero") or controls["qbo"])["roles"]
@@ -310,6 +311,10 @@ def verify_evidence(state, controls, originals, rows):
                      for line in detail.get("sourceLines", [])] == lines,
                     "Reopened source lines differ for " + uid)
             display = display_items(lines, raw["TotalAmt"]) if "xero" in controls and lines else original_lines(raw)
+            if not display and (proof := sale_proof(controls, uid)):
+                require(cents(proof["amount"]) == cents(controls["documents"][uid]["amount"]),
+                        "Reopened sale amount differs for " + uid)
+                display = sale_summary(proof)
             if not display:
                 display = [dict(description=r[6] or r[7], amount=str(Decimal(r[8]+r[9]).scaleb(-2)))
                            for r in sources[uid] if (r[9] if entry[3]=="Invoice" else r[8])]

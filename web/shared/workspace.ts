@@ -3,6 +3,45 @@ import { embedded, host, listenHost, params, sendHost, surface } from "../host";
 
 type WorkspaceTarget = { id?: string; warning?: string };
 
+// All picker frames share the book service origin. Send only an invalidation,
+// never a selected book ID. Other tabs keep their own active workspace.
+const directoryChange = "ownbook-workspaces-updated";
+function broadcast(key: string) {
+  try {
+    localStorage.setItem(key, crypto.randomUUID());
+  } catch {
+    // A completed save must still succeed when storage is disabled.
+  }
+}
+
+export const notifyWorkspaceChange = () => broadcast(directoryChange);
+
+// Widgets from different companies share the same service origin. Reloading
+// a book resets report periods and reconciliation selections, so scope saves.
+const updateKey = (id: string) => "ownbook-book-updated:" + id;
+export const notifyBookUpdate = (id: string) => broadcast(updateKey(id));
+
+export function watchBookUpdates(id: string, pinned: boolean, refresh: () => void) {
+  const key = updateKey(id);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === key || (!pinned && event.key === "company")) refresh();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
+export function watchWorkspaceDirectory(refresh: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === directoryChange) refresh();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("focus", refresh);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("focus", refresh);
+  };
+}
+
 // A different tab can finish an import while this screen is still open.
 // Only refresh the picker. Reloading the book also resets reports and selections.
 export async function refreshWorkspaceDirectory<T extends { books: { id: string }[] }>(
@@ -32,9 +71,45 @@ export async function prepareWorkspace(
   if (request.op === "create") {
     progress("Creating your workspace and book. This can take a few minutes. Keep this tab open.");
     workspace = await api("", request);
+    notifyWorkspaceChange();
   }
   progress("Opening workspace…");
   return workspace;
+}
+
+// Opening is a separate operation. It cannot submit a creation or import payload.
+export async function openBoundWorkspace(
+  id: string,
+  handoff: { workspaceTab?: string },
+  api: (path: string, payload: Record<string, unknown>) => Promise<{ ticket?: string }>,
+  progress?: (message: string) => void,
+) {
+  const started = Date.now();
+  const timer = setInterval(() => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    progress?.(`Opening workspace… ${seconds}s elapsed. Starting local services can take a minute or more. Keep this tab open.`);
+  }, 10000);
+  try {
+    const { ticket } = await api("/" + id + "/open", handoff);
+    if (typeof ticket !== "string" || !/^[a-f0-9]{64}$/.test(ticket))
+      throw Error("Could not open the workspace. Please try again.");
+    // postMessage queues navigation. Keep the form disabled until the old
+    // frame actually leaves so a slow redirect cannot submit a second open.
+    await new Promise<void>((resolve, reject) => {
+      const left = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+      const timeout = setTimeout(() => {
+        window.removeEventListener("pagehide", left);
+        reject(new Error("The workspace did not open. Select it again to retry."));
+      }, 45000);
+      window.addEventListener("pagehide", left, { once: true });
+      sendHost({ type: "ledger:switch", ticket });
+    });
+  } finally {
+    clearInterval(timer);
+  }
 }
 
 export const pages = (Object.keys(workspace.pages) as (keyof typeof workspace.pages)[]).map(frame => ({

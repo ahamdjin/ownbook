@@ -6,11 +6,40 @@ import credit_groups as credits
 
 from migration import cents, require
 
-TARGET = {"Payment": "Invoice", "BillPayment": "Bill"}
+# Provider exports call a customer receipt a Payment. Translate only when
+# entering a working book, where Payment means an outgoing bill payment.
+TARGET = credits.CHARGE
+WORKING_PAYMENT = {"Payment": "Receipt", "BillPayment": "Payment"}
+WORKING_TARGET = {WORKING_PAYMENT[kind]: doc for kind, doc in TARGET.items()}
 DOCUMENTS = set(TARGET) | set(TARGET.values())
 
 
+def local_id(value):
+    """Accept only positive SQLite keys or their digit strings, never source IDs."""
+    if isinstance(value, str) and 0 < len(value) <= 19 and value.isascii() and value.isdigit():
+        value = int(value)
+    require(type(value) is int and 0 < value < 2**63, "Choose a valid book record")
+    return value
+
+
+def save_applications(conn, payment, targets, day):
+    """One row per document per command. Later applications are separate events."""
+    payment = local_id(payment)
+    seen = set()
+    rows = []
+    for target, amount in targets:
+        target = local_id(target)
+        require(target not in seen, "Remove the duplicate document from this payment")
+        require(type(amount) is int and amount > 0, "Invalid payment allocation")
+        seen.add(target)
+        rows.append((payment, target, amount, day))
+    if rows:
+        conn.exec_driver_sql("INSERT INTO applied VALUES(?,?,?,?)", rows)
+
+
 def verify_links(controls, rows):
+    from qbo_inventory import sale_proof, verify_sale
+
     groups = defaultdict(list)
     kinds = DOCUMENTS | (
         set(credits.CREDIT_TARGET) if "creditGroups" in controls else set()
@@ -39,11 +68,8 @@ def verify_links(controls, rows):
         )
         total = cents(doc["amount"])
         expected = sum(r[8] for r in group)
-        proof = controls.get("qbo", {}).get("inventory", {}).get("sales", {}).get(key)
-        proof = proof or controls.get("qbo", {}).get("discountSales", {}).get(key)
+        proof = sale_proof(controls, key)
         if proof:
-            from qbo_inventory import verify_sale
-
             require(kind == proof["kind"], "Inventory document type mismatch")
             expected = verify_sale(key, proof, [(r[7], r[8] - r[9]) for r in group])
         require(

@@ -183,6 +183,16 @@ class StockTest(unittest.TestCase):
         self.assertEqual(acts["10"]["total"], 450000)
         self.assertEqual(acts["52"]["total"], 10000)
         self.assertEqual(acts["53"]["total"], 2000)
+        # Imported face amounts stay unsigned. Both user-facing projections
+        # must agree with the actual refund and stock movement.
+        import ledger_views
+
+        native = ledger_views.project(uid, state)["transactions"]
+        for key, expected in (("50", 100000), ("51", -1400), ("52", 10000), ("53", -2000)):
+            row = acts[key]
+            self.assertEqual(row.get("displayTotal", row["total"]), expected)
+            entry = next(r for r in native if r["name"] == operations.document_number(row))
+            self.assertEqual(entry["amount"], ledger_views.money(expected))
         self.assertEqual(
             acts["51"]["detail"]["sourceLines"][0]["ItemAdjustmentLineDetail"][
                 "QtyDiff"

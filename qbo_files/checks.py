@@ -1,6 +1,15 @@
 """Exact cents validation common to both QBO ingestion paths."""
 
+import re
+
 from migration import FIELDS, require
+
+
+STAMP = re.compile(
+    r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Za-z]+ "
+    r"\d{1,2}, \d{4} \d{1,2}:\d{2}(?::\d{2})? [AP]M GMT(?:Z|[+-]\d{1,2}(?::\d{2})?)"
+    r"(?: - (?:Accrual|Cash) Basis)?"
+)
 
 
 def movements(lines):

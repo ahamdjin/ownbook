@@ -1,6 +1,5 @@
 """Map QuickBooks US accrual exports to the same typed inputs as the API."""
 
-import re
 from collections import Counter, defaultdict
 from hashlib import sha256
 
@@ -10,20 +9,13 @@ from qbo_migration import LISTS, ROLES, TXNS, TYPES, dollars, token
 from relationships import DOCUMENTS, TARGET
 from preservation.reference_fields import version
 
-from .checks import movements
+from .checks import STAMP, movements
 from .identities import ADVANCES, Identities
 from preservation.reader import amount, day
 
 
 def ident(kind, name):
     return kind[:3] + sha256(name.encode()).hexdigest()[:20]
-
-
-STAMP = re.compile(
-    r"(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Za-z]+ "
-    r"\d{1,2}, \d{4} \d{1,2}:\d{2}(?::\d{2})? [AP]M GMT(?:Z|[+-]\d{1,2}(?::\d{2})?)"
-    r"(?: - (?:Accrual|Cash) Basis)?"
-)
 
 
 def total(r):

@@ -7,6 +7,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
+from relationships import local_id
 from migration import require
 
 DEFAULTS = dict(template="Classic", color="#2969df", terms="30", taxRate="",
@@ -99,7 +100,7 @@ def save_settings(c, p):
 
 def product(c, p, accounts, *, imported=False):
     name = text(p["name"], 150, True)
-    account = int(p["account"])
+    account = local_id(p["account"])
     require(accounts[account]["role"] == "OPERATING_REVENUE", "Choose an income account")
     rate = decimal(p["rate"], 4)
     # Imported variable-rate services can have no default price. The existing
@@ -187,7 +188,7 @@ def prepare(c, p, who, replaces):
     items = []
     for row, value in zip(p["items"], amounts["net"]):
         require(row.get("unit", "Service") in ("Service","Item","Hour"), "Invalid unit")
-        items.append(dict(account=int(row["account"]), description=text(row.get("description","")),
+        items.append(dict(account=local_id(row["account"]), description=text(row.get("description","")),
                           product=text(row.get("product",""),150), qty=str(row["qty"]), rate=str(row["rate"]),
                           taxable=bool(row.get("taxable", True)), unit=row.get("unit","Service"), amount=money(value)))
     return dict(p, items=items), info

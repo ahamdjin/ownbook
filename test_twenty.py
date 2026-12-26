@@ -10,6 +10,27 @@ from sqlalchemy.exc import IntegrityError
 
 
 class TwentyBridge(unittest.TestCase):
+    def test_simultaneous_dashboard_reads_are_shared_only_within_one_refresh(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        first, second = crm.DirectoryReads(), crm.DirectoryReads()
+        with (
+            patch("crm.time.monotonic", return_value=10) as clock,
+            patch("crm.directory", side_effect=[{"a": 1}, {"b": 2}, ValueError("offline"), {}]) as read,
+            ThreadPoolExecutor(max_workers=8) as pool,
+        ):
+            self.assertEqual(list(pool.map(lambda _: first.read(), range(8))), [{"a": 1}] * 8)
+            self.assertEqual(read.call_count, 1)
+            self.assertEqual(second.read(), {"b": 2})
+            clock.return_value = 10.9
+            self.assertEqual(first.read(), {"a": 1})
+            clock.return_value = 11
+            with self.assertRaisesRegex(ValueError, "offline"):
+                first.read()
+            self.assertEqual(first.read(), {})
+            self.assertEqual(first.read(), {})
+            self.assertEqual(read.call_count, 4)
+
     def test_lookups_stay_local(self):
         with patch("crm.http.client.HTTPConnection") as connect:
             with self.assertRaises(ValueError):
@@ -143,9 +164,31 @@ class SharedDirectory(unittest.TestCase):
         self.assertTrue(all(a["total"] == 1399 for a in b["acts"]))
         self.assertEqual(entries, ledger_views.project(self.path.stem, self.view())["transactions"])
         self.assertNotEqual(entries[0]["id"], ledger_views.project("another", b)["transactions"][0]["id"])
-        with patch.object(ledger_views, "existing", side_effect=lambda k: {r["id"]:r for r in data[k]}), patch.object(ledger_views, "request") as send:
+        with patch.object(crm, "directory", return_value={self.row[4:]: self.party}), patch.object(
+            ledger_views, "existing", side_effect=lambda k: {r["id"]:r for r in data[k]}
+        ), patch.object(ledger_views, "request") as send:
             self.assertEqual(ledger_views.sync(self.path), 0)
             send.assert_not_called()
+
+    def test_refresh_projects_current_linked_names_without_rewriting_book(self):
+        import ledger_views as views
+
+        self.document()
+        self.document("Bill")
+        original = self.view()
+        existing = views.project(self.path.stem, original)
+        current = {self.row[4:]: dict(self.party, name="Current name")}
+        with (
+            patch.object(crm, "directory", return_value=current) as directory,
+            patch.object(views, "existing", side_effect=lambda k: {r["id"]: r for r in existing[k]}),
+            patch.object(views, "request") as send,
+        ):
+            self.assertEqual(views.sync(self.path), 2)
+            directory.assert_called_once()
+            for entry in existing["transactions"]:
+                send.assert_any_call("PATCH", "rest/transactions/" + entry["id"],
+                                     {"transactionTitle": "Current name"})
+        self.assertEqual(self.view()["contacts"], original["contacts"])
 
     def test_failure_rolls_back_new_role(self):
         with self.assertRaises(ValueError):
@@ -220,6 +263,140 @@ class NativeAccountingTables(unittest.TestCase):
             read.assert_called_with("ledgerSchedules", legacy_schedule=True)
             send.assert_not_called()
 
+    def test_large_import_and_two_tab_opens_share_native_request_budget(self):
+        import ledger_views as views
+        import re
+
+        # One book, one API key. Creation and both opens can land in the
+        # same minute. Leave room for the directory and dashboard queries.
+        records = {
+            kind: [{"id": str(i), "name": str(i)} for i in range(count)]
+            for kind, count in (
+                ("transactions", 1801), ("ledgerAccounts", 7),
+                ("ledgerBankLines", 721), ("ledgerReconciliationLines", 721),
+                ("ledgerReports", 6), ("ledgerImportRecords", 55),
+            )
+        }
+        native = {kind: [] for kind in records}
+
+        def respond(method, endpoint, payload):
+            self.assertEqual(method, "POST")
+            if endpoint == "graphql":
+                kind, size = re.search(r"(\w+)\(first:(\d+)", payload["query"]).groups()
+                self.assertLessEqual(int(size), 200)
+                start = int(payload["variables"]["after"] or 0)
+                end = start + int(size)
+                return {kind: {
+                    "edges": [{"node": row.copy()} for row in native[kind][start:end]],
+                    "pageInfo": {"endCursor": str(end), "hasNextPage": end < len(native[kind])},
+                }}
+            kind = endpoint.split("?")[0].split("/")[-1]
+            if isinstance(payload, dict):
+                native[kind].append(payload)
+                return {}
+            self.assertLessEqual(len(payload), 100)
+            native[kind].extend(payload)
+            return {"create" + kind[0].upper() + kind[1:]: payload}
+
+        with (
+            patch.object(views, "snapshot", return_value={}),
+            patch.object(views, "transaction_collection", return_value="transactions"),
+            patch.object(views, "project", return_value=records),
+            patch.object(views, "request", side_effect=respond) as send,
+        ):
+            path = Path("sample.sqlite")
+            self.assertEqual(views.sync(path), sum(map(len, records.values())))
+            self.assertEqual(views.sync(path), 0)
+            self.assertEqual(views.sync(path), 0)
+            self.assertEqual(native, records)
+            self.assertLessEqual(send.call_count, 90)
+
+    def test_native_retry_rereads_after_lost_reply_and_preserves_other_rows(self):
+        import ledger_views as views
+
+        entries = [{"id": str(i), "name": str(i)} for i in range(views.CREATE_BATCH_SIZE + 2)]
+        native = {"crm": {"id": "crm", "name": "Independent"}}
+        batches = []
+
+        def create(method, route, rows):
+            self.assertEqual((method, route), ("POST", "rest/batch/transactions?fields=id"))
+            batches.append(len(rows))
+            for row in rows:
+                self.assertNotIn(row["id"], native)
+                native[row["id"]] = row
+            if len(batches) == 2:
+                raise views.NativeTransportError("reply lost")
+            return {"createTransactions": rows}
+
+        with (
+            patch.object(views, "snapshot", return_value={}) as snapshot,
+            patch.object(views, "project", return_value={"transactions": entries}),
+            patch.object(views, "existing", side_effect=lambda kind: native.copy()) as read,
+            patch.object(views, "request", side_effect=create),
+        ):
+            # Only the first batch was acknowledged. Both are present on re-read.
+            self.assertEqual(views.sync(Path("sample.sqlite")), views.CREATE_BATCH_SIZE)
+            self.assertEqual(read.call_count, 2)
+            snapshot.assert_called_once()
+            self.assertEqual(views.sync(Path("sample.sqlite")), 0)
+        self.assertEqual(batches, [views.CREATE_BATCH_SIZE, 2])
+        self.assertEqual(len(native), len(entries) + 1)
+        self.assertEqual(native["crm"]["name"], "Independent")
+
+    def test_interrupted_legacy_publish_retries_once_without_mutating_source(self):
+        import ledger_views as views
+
+        row = {"id": "1", "name": "Rent", "amount": views.money(123)}
+        unsupported = ValueError('Cannot query field "amount" on type "LedgerSchedule"')
+        with (
+            patch.object(views, "snapshot", return_value={}),
+            patch.object(views, "project", return_value={"ledgerSchedules": [row]}),
+            patch.object(views, "existing", side_effect=[unsupported, {}, unsupported, {}]),
+            patch.object(views, "request", side_effect=[views.NativeTransportError(), {}]) as send,
+        ):
+            self.assertEqual(views.sync(Path("sample.sqlite")), 1)
+            self.assertEqual(send.call_args_list[0], send.call_args_list[1])
+            self.assertEqual(send.call_args.args[2], {"id": "1", "name": "Rent"})
+            self.assertEqual(row["amount"], views.money(123))
+
+    def test_only_interrupted_transport_retries_and_budget_is_per_publication(self):
+        import ledger_views as views
+
+        records = {"transactions": [{"id": "1"}], "ledgerAccounts": [{"id": "2"}]}
+        with (
+            patch.object(views, "snapshot", return_value={}),
+            patch.object(views, "project", return_value=records),
+            patch.object(views, "existing", return_value={}),
+            patch.object(views, "request") as send,
+        ):
+            for error in (PermissionError(), ValueError("invalid response")):
+                send.reset_mock()
+                send.side_effect = error
+                with self.assertRaises(type(error)):
+                    views.sync(Path("sample.sqlite"))
+                send.assert_called_once()
+            send.reset_mock()
+            send.side_effect = [views.NativeTransportError(), {}, views.NativeTransportError()]
+            with self.assertRaises(views.NativeTransportError):
+                views.sync(Path("sample.sqlite"))
+            self.assertEqual(send.call_count, 3)
+
+    def test_native_transport_classification_keeps_credential_errors_separate(self):
+        import ledger_views as views
+
+        with (
+            patch.object(Path, "read_text", return_value="test") as token,
+            patch("ledger_views.http.client.HTTPConnection") as connection,
+        ):
+            connection.return_value.getresponse.side_effect = ConnectionResetError()
+            with self.assertRaises(views.NativeTransportError):
+                views.request("POST", "rest/transactions", {"id": "1"})
+            connection.return_value.close.assert_called_once()
+            token.side_effect = PermissionError()
+            with self.assertRaises(PermissionError):
+                views.request("POST", "rest/transactions", {"id": "1"})
+            connection.assert_called_once()
+
     def test_column_presets_keep_custom_views_and_resume_upgrades(self):
         from twenty.column_defaults import PRESETS, _factory, changes
         for slug in PRESETS:
@@ -231,6 +408,64 @@ class NativeAccountingTables(unittest.TestCase):
                 self.assertEqual(changes(slug, {**original, first:(0, 555, True)}), {}, slug)
                 half = {**original, first:target[first]}
                 self.assertEqual(changes(slug, half), {k:v for k,v in target.items() if k!=first})
+
+    def test_cash_view_status_only_installed_once_on_untouched_views(self):
+        from twenty.column_defaults import PRESETS, _factory, changes, apply_columns
+
+        def install(columns, filters):
+            writes = []
+            fields = [dict(id="view-" + key, fieldMetadataId=key, position=i,
+                           size=size, isVisible=visible)
+                      for key, (i, size, visible) in columns.items()]
+            view = dict(id="stock", objectMetadataId="txn", viewFields=fields,
+                        viewFilters=[dict(fieldMetadataId=k, operand=op, value=v)
+                                     for k, op, v in filters])
+            keys = set(columns) | {"paymentState", "entryKind"}
+            obj = dict(id="txn", fieldsList=[dict(id=k, name=k) for k in keys])
+
+            def meta(query, **variables):
+                if not variables:
+                    return dict(objects=dict(edges=[dict(node=obj)]), getViews=[view])
+                writes.append(variables["input"])
+
+            apply_columns(meta, {slug: ("txn", "stock")})
+            return writes
+
+        for slug, kind in (("payments-received", "Receipt"), ("bill-payments", "Payment"),
+                           ("sales-receipts", "Sale"), ("expenses", "Expense")):
+            with self.subTest(slug=slug):
+                original = next(_factory(slug))
+                stock = {**original, **changes(slug, original)}
+                filters = [("entryKind", "IS", kind)]
+                width = PRESETS[slug]["paymentState"]
+                addition = dict(viewId="stock", fieldMetadataId="paymentState",
+                                position=len(stock), size=width, isVisible=True)
+                self.assertEqual(install(stock, filters), [addition])
+                self.assertEqual(install(original, filters)[-1], addition)
+                for visible in (True, False):
+                    saved = {**stock, "paymentState": (len(stock), width, visible)}
+                    self.assertEqual(install(saved, filters), [])
+                for custom in (dict(memo=(2, 329, True)), dict(extra=(7, 128, True)),
+                               dict(amount=(1, 148, True), entryDay=(3, 126, True))):
+                    self.assertEqual(install({**stock, **custom}, filters), [])
+                for custom in ([], [("entryKind", "IS", "Journal")],
+                               filters + [("memo", "CONTAINS", "fee")]):
+                    self.assertEqual(install(stock, custom), [])
+                    self.assertEqual(install(original, custom), [])
+
+    def test_native_refresh_clears_stale_currency_parts_only(self):
+        from ledger_views import CURRENCY_FIELDS, money, update_fields
+
+        for field in CURRENCY_FIELDS:
+            with self.subTest(field=field):
+                old = {field: money(201), "name": "Credit", "personId": "previous"}
+                cleared = {field: None, "name": "Credit", "personId": None}
+                self.assertEqual(update_fields(old, cleared), {
+                    field: {"amountMicros": None, "currencyCode": None}, "personId": None,
+                })
+                self.assertEqual(update_fields(cleared, cleared), {})
+                self.assertEqual(update_fields(old, {field: money(0)}), {field: money(0)})
+                self.assertEqual(update_fields(old, {"name": "Credit"}), {})
 
     def test_cash_columns_use_bank_postings_and_keep_blank_sides_null(self):
         from ledger_views import money, transaction_columns

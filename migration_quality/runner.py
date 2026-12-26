@@ -130,6 +130,7 @@ def run(force=None):
                                      "preservation.test_migration_checks", "preservation.test_connected_evidence",
                                      "preservation.test_evidence", "preservation.test_financial_columns",
                                      "preservation.test_connections", "tryton_engine.test_commit",
+                                     "migration_quality.test_posting_parity",
                                      "test_workflows.ExtendedWorkflows.test_corrections_keep_bank_identity_and_description",
                                      "preservation.test_report_fields.ReportFields.test_nested_review_reconciliation_and_portable_restore"]
             env = dict(os.environ, OWNBOOK_ENGINE="sqlite", POLARS_MAX_THREADS="2", PYTHONUNBUFFERED="1")

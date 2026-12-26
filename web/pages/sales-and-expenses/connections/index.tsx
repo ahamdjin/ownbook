@@ -27,7 +27,7 @@ export function Connections({ record, acts, forms, showForm, open }: any) {
             <span className="payment-reference">
               {displayType(a)} · {numberOf(a)} · {dt(a.day)}
             </span>
-            <span>{usd(a.total)} total</span>
+            <span>{usd(a.displayTotal ?? a.total)} total</span>
           </Action>
         ))}
     </details>

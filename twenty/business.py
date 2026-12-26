@@ -446,6 +446,22 @@ class Business:
         ):
             raise ValueError("Workspace identity mismatch")
 
+    def _read_examples(self, kind):
+        # An empty migration queue can precede the record API becoming usable.
+        # Only retry this read. Never replay a mutation or bypass identity checks.
+        query = "{" + kind + "{edges{node{id createdBy{source}}}}}"
+        # The first read can fail three times even with zero queued migrations.
+        # Allow one bounded warm-up window. A healthy API never sleeps.
+        delays = (1, 1, 2, 4, 8) if kind == "opportunities" else (1, 1)
+        for delay in delays:
+            try:
+                return self.query(query, "graphql")[kind]["edges"]
+            except ValueError:
+                time.sleep(delay)
+                self.verify()
+                self.wait_for_schema()
+        return self.query(query, "graphql")[kind]["edges"]
+
     def archive_examples(self):
         # Pinned v2.70 standard-objects-prefill-data. Only the fresh, unpublished
         # workspace is eligible. Twenty's delete mutation is a reversible soft delete.
@@ -481,9 +497,7 @@ class Business:
             ],
         }
         for kind, ids in seed.items():
-            rows = self.query(
-                "{" + kind + "{edges{node{id createdBy{source}}}}}", "graphql"
-            )[kind]["edges"]
+            rows = self._read_examples(kind)
             selected = [
                 r["node"]["id"]
                 for r in rows

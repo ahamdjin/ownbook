@@ -90,6 +90,9 @@
     const root = document.getElementById("root");
     if (!root) return;
     bindDrawer();
+    // The activation loader shares its image URL with actual integrations.
+    // Limit the brand substitution to Twenty's two activation routes.
+    root.toggleAttribute("data-ownbook-activation", /^\/(verify|workspace-activation)\/?$/.test(location.pathname));
     const accounting = location.pathname.startsWith("/accounting/");
     root.classList.toggle("ledger-shell", accounting);
     if (!accounting) return;
@@ -128,6 +131,7 @@
   }
   window.addEventListener("popstate", sync);
   document.addEventListener("DOMContentLoaded", sync);
+  if (document.readyState !== "loading") sync();
   document.addEventListener("ledger:drawer", () => {
     if (!drawer?.isConnected) sync();
   });

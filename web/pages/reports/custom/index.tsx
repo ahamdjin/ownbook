@@ -1,3 +1,4 @@
+import { reportContacts } from "../../../directory";
 import { countLabel, numberOf } from "../../../format";
 import { Action, Picker, TextField } from "../../../ui";
 import { entriesFor } from "../../../settings/custom-fields/values";
@@ -41,13 +42,7 @@ export function CustomReport({ b, open, companyId }: any) {
     save({ ...config, [k]: v });
     note(false);
   }
-  const identity = (c: R) =>
-    c.crm_id ? c.crm_source + ":" + c.crm_id : String(c.id);
-  const people = new Map<string, R>(b.contacts.map((c: R) => [identity(c), c]));
-  const keyFor = (id: any) => {
-    const c = b.contacts.find((c: R) => c.id == id);
-    return c ? identity(c) : id;
-  };
+  const { options, keyFor, labelFor } = reportContacts(b.contacts);
   const fields = b.customFields;
   const byAccount = new Map<number, R>(
     b.accounts.map((a) => [a.id, a.custom || {}]),
@@ -86,7 +81,7 @@ export function CustomReport({ b, open, companyId }: any) {
       : {
           Account: r.account,
           Month: r.a.day.slice(0, 7),
-          Contact: r.a.party || "No contact",
+          Contact: keyFor(r.a.contact),
           Type: r.a.kind,
         }[config.group];
     if (!groups.has(k)) groups.set(k, []);
@@ -160,7 +155,7 @@ export function CustomReport({ b, open, companyId }: any) {
             onChange={(e) => set("contact", e.target.value)}
           >
             <option value="">All contacts</option>
-            {opts(Array.from(people, ([id, c]) => ({ id, name: c.name })))}
+            {opts(options)}
           </Picker>
         </label>
         <label>
@@ -227,7 +222,7 @@ export function CustomReport({ b, open, companyId }: any) {
       {Array.from(groups).map(([key, group]) => (
         <details key={key}>
           <summary>
-            {key} · {countLabel(group.length, "line")} · Debit{" "}
+            {config.group === "Contact" ? labelFor(key, group[0].a.party || "No contact") : key} · {countLabel(group.length, "line")} · Debit{" "}
             {usd(sum(group, (x) => Math.max(0, x.value)))} / Credit{" "}
             {usd(sum(group, (x) => Math.max(0, -x.value)))}
           </summary>

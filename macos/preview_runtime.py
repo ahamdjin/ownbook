@@ -1,6 +1,40 @@
 """Package-only launch settings. Do not change development ports or the upstream repositories."""
 
 
+def configure_desktop_worker(replace):
+    # A network catalogue scan can outlive the local shutdown window. Disable
+    # its registration on both first install (server) and restart (worker).
+    replace(
+        "twenty/compose.yaml",
+        "    TELEMETRY_ENABLED:",
+        '    MARKETPLACE_CATALOG_SYNC_CRON_ENABLED: "false"\n    TELEMETRY_ENABLED:',
+    )
+    # Twenty skips registration when disabled but leaves old schedules in
+    # Redis. Use BullMQ's scheduler API before starting the consumer. Never
+    # clear a queue or remove workflow jobs. The image entrypoint still runs
+    # cron:register:all, then exec hands TERM directly to the Nest worker.
+    replace(
+        "twenty/compose.yaml",
+        '    command: ["yarn", "worker:prod"]',
+        """    init: true
+    command:
+      - sh
+      - -ec
+      - |
+        node - <<'NODE'
+        const { Queue } = require('bullmq');
+        const redis = new URL(process.env.REDIS_URL);
+        const cron = new Queue('cron-queue', {
+          connection: { host: redis.hostname, port: Number(redis.port) }
+        });
+        cron.removeJobScheduler('MarketplaceCatalogSyncCronJob')
+          .finally(() => cron.close())
+          .catch(error => { console.error(error.message); process.exitCode = 1; });
+        NODE
+        exec node dist/queue-worker/queue-worker""",
+    )
+
+
 def configure(tree):
     def replace(name, before, after):
         file = tree / name
@@ -9,6 +43,7 @@ def configure(tree):
             raise RuntimeError(f"Review {name} before changing the Mac runtime")
         file.write_text(text.replace(before, after))
 
+    configure_desktop_worker(replace)
     replace(
         "app.py",
         'initialize(folder, "Northstar Studio", True)',
@@ -33,17 +68,6 @@ def configure(tree):
         '      DISABLE_CRON_JOBS_REGISTRATION: "true"',
         '      DISABLE_CRON_JOBS_REGISTRATION: "${LA_WORKER_SKIP_CRON:-true}"',
     )
-    # Probe frequently only during startup. Keep steady-state polling at 5s.
-    for probe in (
-        "curl --fail http://localhost:3000/healthz",
-        "pg_isready -U postgres -h localhost -d default",
-        '["CMD","redis-cli","ping"]',
-    ):
-        replace(
-            "twenty/compose.yaml",
-            f"      test: {probe}",
-            f"      test: {probe}\n      start_period: 30s\n      start_interval: 1s",
-        )
     replace(
         "tryton_engine/start.sh",
         "db=ledgerarchive-preview-pg",

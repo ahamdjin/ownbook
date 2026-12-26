@@ -20,6 +20,7 @@ from urllib.parse import urlencode, urlsplit
 
 from keyring.errors import KeyringError
 
+from relationships import local_id
 from operations import require, snapshot
 
 LOCK = threading.RLock()
@@ -451,9 +452,9 @@ def guard(path, p):
     records = state(path)["records"]
     if not any(row.get("link") or row.get("creating") for row in records.values()):
         return
-    ids = [int(l["id"]) for l in p.get("allocations") or []]
+    ids = [local_id(l["id"]) for l in p.get("allocations") or []]
     if p.get("op") in ("editDocument", "correct"):
-        ids.append(int(p["id"]))
+        ids.append(local_id(p["id"]))
         if p["op"] == "correct":
             for row in snapshot(path)["acts"]:
                 if row["id"] == ids[-1] and row["kind"] == "Receipt":

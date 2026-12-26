@@ -125,6 +125,36 @@ class Imports(TestCase):
                 state = operations.snapshot(root / (uid + ".sqlite"), c["from"], c["through"])
                 self.assertEqual(len(state["acts"]), 5)
 
+    def test_xero_credit_application_limit_and_replay(self):
+        for vendor, kind, target in [(False, "CreditMemo", "Invoice"), (True, "VendorCredit", "Bill")]:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+                key, _, _ = self.checked(credit(vendor=vendor))
+                root = Path(folder)
+                import_review.verify_workspace(self.db, key, root)
+                snap = self.db.execute("SELECT snapshot FROM workspace_checks WHERE capture=?", (key,)).fetchone()[0]
+                controls, _ = archive.read(self.db, snap)
+                uid = operations.initialize(root, "Credit limits", preview=True,
+                                            source=(self.db, snap, controls["xero"]["roles"]))
+                path = root / (uid + ".sqlite")
+
+                def balances():
+                    return {a["kind"]: (a["id"], a["balance"]) for a in operations.snapshot(path)["acts"]}
+
+                before = balances()
+                self.assertEqual(before[kind][1], 400)
+                args = dict(request="credit-over-limit", version=0, op="apply", id=before[kind][0],
+                            allocations=[dict(id=before[target][0], amount="4.01")])
+                with self.assertRaisesRegex(ValueError, "exceeds"):
+                    operations.mutate(path, args)
+                self.assertEqual(balances(), before)
+                args.update(request="credit-partial", allocations=[dict(id=before[target][0], amount="3.99")])
+                operations.mutate(path, args)
+                operations.mutate(path, args)
+                after = balances()
+                self.assertEqual(after[kind][1], 1)
+                self.assertEqual(after[target][1], before[target][1] - 399)
+                self.assertEqual(operations.check(path)["entries"], 5)
+
     def test_lists(self):
         p = fixture()
         add(p, "Customers 2.csv", "Customer,Email\nAnother,another@example.com\n")

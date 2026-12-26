@@ -24,6 +24,22 @@ export function motion(accounts: Entry[], today: string) {
     return { delta: 0, label: "", tone: "" };
   };
 }
+// Native activity views select the original documents by kind. Their dated
+// reversals are separate journals, so resolve only those offsets in the full book.
+export function activityDeltas(book: Entry, kind: string, selected: Entry[] = book.acts) {
+  const move = motion(book.accounts, book.today);
+  const ids = new Set<number>();
+  for (const row of selected) {
+    if (row.kind !== kind) continue;
+    ids.add(row.id);
+    if (row.offset != null) ids.add(row.offset);
+  }
+  return (book.acts as Entry[])
+    .filter((row) => ids.has(row.id))
+    .map((row) => move(row).delta)
+    .filter(Boolean);
+}
+
 export function bankState(row: Entry, account: number, today: string) {
   const state = row.bankStates?.[account];
   if (state) return state;

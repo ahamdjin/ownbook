@@ -174,8 +174,15 @@ def review(db, key, file="", search="", page=0, record=0, *, include_outcomes=Tr
                 "Limited export. File contents, rendered PDFs and starting balances were not requested."
             ]
         )
-    manual = info.get("profile") == "qbo-files-v1"
-    if manual:
+    # Manual Xero credits are carried by invoice and bill rows. An absent
+    # API collection is not evidence that a CSV category failed to import.
+    if xero:
+        from xero_files import PROFILE
+        if info.get("profile") == PROFILE:
+            split_names = {names[path] for path in periods}
+            names = {path: kind for path, kind in names.items() if path in files or kind in split_names}
+            limitations = ["Compare the uploaded reports and closing balances with Xero. Original files are preserved in the backup."]
+    elif info.get("profile") == "qbo-files-v1":
         missing = []
         limitations = ["File import. Review the report list and compare open invoices and bills with QuickBooks. Original files are preserved in the backup."]
         names = {k:v for k,v in names.items() if k in files}

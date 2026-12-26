@@ -94,7 +94,7 @@ def worker(registry, stop):
                 token = workspace.active.set(business)
                 try:
                     if workspace.target(crm.KEY)[1].is_file():
-                        with registry.saving():
+                        with registry.saving(path.stem):
                             prepare(path)
                 finally:
                     workspace.active.reset(token)

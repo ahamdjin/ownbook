@@ -1,5 +1,5 @@
 import { Checkbox, Dialog, InputGroup, Chip, InlineAction, Action, Picker, TextField, Tabs } from "./ui";
-import { customFieldKind, documentActions, documentKindFor, documentPages, initializeWorkspace, initialPage, launch, pages, prepareWorkspace, refreshWorkspaceDirectory, widget } from "./shared/workspace";
+import { customFieldKind, documentActions, documentKindFor, documentPages, initializeWorkspace, initialPage, launch, pages, prepareWorkspace, openBoundWorkspace, refreshWorkspaceDirectory, watchWorkspaceDirectory, notifyWorkspaceChange, notifyBookUpdate, watchBookUpdates, widget } from "./shared/workspace";
 import { canApply, canCopy, canCorrect, canEdit, canPay, canVoid, paymentFor, applicationTarget, hasImportedQuantity, isCredit } from "./shared/transactions";
 import { Products } from "./pages/products-and-services";
 import { InventoryCounts } from "./pages/opening-inventory/inventory-counts";
@@ -90,7 +90,7 @@ import "./books.css";
 import { BookSettings } from "./settings";
 import "./settings/style.css";
 import { bookClient } from "./shared/api";
-import { params, host, embedded, surface, targetRecord, intent, finish, settings as openSettings, sendHost, listenHost, localService } from "./host";
+import { params, host, embedded, workspaceHandoff, surface, targetRecord, intent, finish, settings as openSettings, sendHost, listenHost, localService } from "./host";
 import {
   SignedMoney,
   displayType,
@@ -104,6 +104,7 @@ import {
   filter,
   icon,
   status,
+  historyStatus,
 } from "./format";
 type R = Record<string, any>;
 const icons = {
@@ -124,6 +125,8 @@ const icons = {
 };
 initializeWorkspace();
 const api = bookClient();
+const hasWorkspaceBindings = (directory: R) =>
+  embedded && !!directory.books?.some((book) => book.origin);
 function App() {
   const startImport = initialPage === "Import data" && surface === "summary";
   const [expanded, expand] = useState(startImport);
@@ -185,8 +188,8 @@ function App() {
   async function load(key?: string, switching = false) {
     const request = ++loadRequest.current;
     const l = await api();
-    const pinned = embedded && l.books.some((x) => x.origin);
-    if (pinned) {
+    const bound = hasWorkspaceBindings(l);
+    if (bound) {
       const assigned = l.books.find((x) => x.origin === host);
       if (!assigned || (key && assigned.id !== key))
         throw Error("No book is connected to this workspace.");
@@ -200,7 +203,7 @@ function App() {
     }
     const data = await api("/" + key + (surface ? "?native=true" : ""));
     if (request !== loadRequest.current) return;
-    if (embedded && pinned) {
+    if (bound) {
       const company = l.books.find((x) => x.id === key)?.name;
       sendHost({ type: "ledger:company", company });
     }
@@ -215,7 +218,7 @@ function App() {
     reportsTab.reset();
     set(data);
     if (
-      !pinned &&
+      !bound &&
       (switching ||
         !l.books.some((x) => x.id === localStorage.getItem("company")))
     )
@@ -226,27 +229,32 @@ function App() {
   }
   useEffect(() => {
     load().catch((e) => err(e.message));
-    if (
-      (surface && surface !== "form") ||
-      (widget && !["customize", "workspaces"].includes(widget))
-    ) {
-      const refreshBook = (e: StorageEvent) => {
-        if (e.key === "company" || e.key === "ledger-updated")
-          load().catch((e) => err(e.message));
-      };
-      window.addEventListener("storage", refreshBook);
-      return () => window.removeEventListener("storage", refreshBook);
-    }
   }, []);
+  const pinned = hasWorkspaceBindings(list);
   useEffect(() => {
-    // The dedicated switcher widget loads the directory on mount.
-    if (!id || m?.type !== "books" || widget === "workspaces" || busy) return;
-    const request = loadRequest.current;
-    let active = true;
-    void refreshWorkspaceDirectory(
-      id, api, () => active && request === loadRequest.current, setList, err,
-    );
-    return () => { active = false; };
+    const liveView = (surface && surface !== "form") ||
+      (widget && !["customize", "workspaces"].includes(widget));
+    if (!id || !liveView) return;
+    return watchBookUpdates(id, pinned, () => {
+      load().catch((e) => err(e.message));
+    });
+  }, [id, pinned]);
+  useEffect(() => {
+    if (!id || m?.type !== "books" || busy) return;
+    let latest = 0;
+    const refresh = () => {
+      const request = ++latest;
+      const bookRequest = loadRequest.current;
+      void refreshWorkspaceDirectory(
+        id, api, () => request === latest && bookRequest === loadRequest.current, setList, err,
+      );
+    };
+    const unsubscribe = watchWorkspaceDirectory(refresh);
+    refresh();
+    return () => {
+      ++latest;
+      unsubscribe();
+    };
   }, [id, m?.type, api, busy]);
   useEffect(() => {
     if (msg) {
@@ -284,6 +292,23 @@ function App() {
     modal({ ...p, type });
     err("");
   }
+  useEffect(() => {
+    if (widget !== "workspaces" || !m) return;
+    const unsubscribe = listenHost(event => {
+      if (event.data === "ledger:workspace-dismiss") close();
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    sendHost("ledger:workspace-ready");
+    return () => {
+      unsubscribe();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [busy, m?.type]);
   function close() {
     if (!busy) {
       if (surface === "form") return finish();
@@ -335,7 +360,7 @@ function App() {
         version: b.company.version,
       });
       const book = await load(id);
-      localStorage.setItem("ledger-updated", String(Date.now()));
+      notifyBookUpdate(id);
       return { ...result, book };
     } catch (e) {
       err(e.message);
@@ -349,19 +374,30 @@ function App() {
     err("");
     try {
       if (p.op === "switch" || p.op === "create") {
-        const created = await prepareWorkspace(p, api, setWorkspaceProgress);
+        const destination = p.op === "switch"
+          ? list.books.find((book) => book.id === p.id)?.origin
+          : undefined;
+        const handoff = await workspaceHandoff(destination);
+        const created = await prepareWorkspace({...p, ...handoff}, api, setWorkspaceProgress);
         const key = created.id;
         if (embedded && p.op === "create" && p.source && key)
           sendHost({type:"ledger:setup",step:"bringData"});
-        if (embedded && list.books.some((x) => x.origin)) {
+        if (pinned) {
           if (key === id) {
             if (widget === "workspaces")
               sendHost("ledger:close");
             else modal(null);
             return;
           }
-          const { ticket } = await api("/" + key + "/open", {});
-          sendHost({ type: "ledger:switch", ticket });
+          try {
+            await openBoundWorkspace(key, handoff, api, setWorkspaceProgress);
+          } catch (error) {
+            if (p.op !== "create") throw error;
+            // The book already exists. Reopen the live list so a retry switches
+            // to its ID instead of resubmitting the creation or import form.
+            modal({ type: "books" });
+            err(`“${p.name.trim()}” was created. Select it to try opening it again. ${error.message}`);
+          }
           return;
         }
         setPending(created.warning || "");
@@ -375,16 +411,17 @@ function App() {
         const result = await api("/" + id, {
           ...p,
           request: crypto.randomUUID(),
-          version: b.company.version,
+          version: p.op === "company" ? p.version : b.company.version,
         });
         setPending(result.warning || "");
+        if (p.op === "company") notifyWorkspaceChange();
         if (surface === "form" || inline) {
-          localStorage.setItem("ledger-updated", String(Date.now()));
+          notifyBookUpdate(id);
           finish(true, result.warning);
           return;
         }
         await load(id);
-        localStorage.setItem("ledger-updated", String(Date.now()));
+        notifyBookUpdate(id);
       }
       if (page === "Invoices" || page === "Bills") {
         if (p.op === "draft" && belongsToPage(p.kind)) {
@@ -405,7 +442,6 @@ function App() {
       }
       if (widget === "workspaces") {
         sendHost("ledger:close");
-        localStorage.setItem("ledger-updated", String(Date.now()));
       } else modal(null);
       toast(success);
     } catch (e) {
@@ -915,7 +951,7 @@ function App() {
                         <small>{movement.label}</small>
                       )}
                       <SignedMoney
-                        value={short && outstanding ? a.balance : movement.delta || a.total}
+                        value={short && outstanding ? a.balance : movement.delta || (a.displayTotal ?? a.total)}
                         kind={movement.delta ? undefined : a.kind}
                       />
                     </td>
@@ -1241,7 +1277,7 @@ function App() {
                   {dt(a.day)} · {status(a, today)}
                 </small>
               </span>
-              <b><SignedMoney value={a.total} kind={a.kind} /></b>
+              <b><SignedMoney value={a.displayTotal ?? a.total} kind={a.kind} /></b>
             </InlineAction>
           ))}
         </div>
@@ -1451,6 +1487,7 @@ function App() {
           {list.books.map((x) => (
             <InlineAction
               key={x.id}
+              aria-current={x.id === id ? "true" : undefined}
               className="row"
               disabled={busy}
               onClick={() =>
@@ -1487,7 +1524,13 @@ function App() {
                 Link book records ({unmatched.length})
               </Action>
             )}
-            <Action onClick={() => open("company", { name: company.name })}>
+            <Action onClick={() => {
+              // Freeze the name and revision from the same picker row. The
+              // full book may predate a directory refresh from another tab.
+              const current = list.books.find((row) => row.id === id);
+              if (current)
+                open("company", { name: current.name, version: current.version });
+            }}>
               Rename current
             </Action>
             <Action className="primary" onClick={() => open("create")}>
@@ -1500,6 +1543,7 @@ function App() {
     if (type === "detail") {
       const party = contacts.find((x) => x.id === a.contact);
       const editable = canEdit(a);
+      const history = historyStatus(a, today);
       return (
         <div className="document">
           <div className="between">
@@ -1512,7 +1556,7 @@ function App() {
             {dt(a.day)} {a.due && " · Due " + dt(a.due)}{" "}
             {a.imported ? " · Imported" : ""}
           </p>
-          {doc && (
+          {(doc || history) && (
             <Chip variant="soft" truncate={false}>
               {status(a, today)}
             </Chip>
@@ -1595,7 +1639,7 @@ function App() {
                 : "Original adjustment saved in the backup."}
             </p>
           )}
-          <FieldValues fields={a.detail.custom} />
+          <FieldValues fields={a.detail.custom} definitions={b.customFields} />
           {!!a.detail.sourceLineFields?.length && (
             <section className="cf-private" aria-label="Imported line fields">
               <h3>{a.detail.sourceProvider || "QuickBooks"} line fields</h3>
@@ -1605,7 +1649,7 @@ function App() {
           {a.detail.reportRows?.map((row: R) => (
             <section className="cf-private" key={row.rowId}>
               <h3>{row.file} · Row {row.row}</h3>
-              <FieldValues fields={row.fields} />
+              <FieldValues fields={row.fields} definitions={b.customFields} />
             </section>
           ))}
           {!!a.detail.journalFields?.length && (
@@ -1617,7 +1661,7 @@ function App() {
           {a.detail.partyFields && (
             <div className="cf-private">
               <h3>Imported contact fields</h3>
-              <FieldValues fields={a.detail.partyFields} />
+              <FieldValues fields={a.detail.partyFields} definitions={b.customFields} />
             </div>
           )}
           {a.detail.invoice && (
@@ -1758,7 +1802,17 @@ function App() {
             </Action>
           )}
           <div className="line total">
-            {a.detail.deposit ? "Net deposit" : "Total"} <b><SignedMoney value={a.total} kind={a.kind} /></b>
+            {history ? (
+              <>
+                {a.original ? "Offset amount" : "Original amount"}
+                <b>{usd(a.displayTotal ?? a.total)}</b>
+              </>
+            ) : (
+              <>
+                {a.detail.deposit ? "Net deposit" : "Total"}
+                <b><SignedMoney value={a.displayTotal ?? a.total} kind={a.kind} /></b>
+              </>
+            )}
           </div>
           {!!a.links.length && <h3>{a.detail.reportSettlement ? "Settlement history" : "Payment allocations"}</h3>}
           {a.links.map((l, i) =>

@@ -49,8 +49,10 @@ def count(conn, p, forms, acts):
     require(isinstance(p["locations"], list) and 0 < len(p["locations"]) <= 200, "Enter warehouse counts")
     for entry in p["locations"]:
         name = invoicing.text(entry["warehouse"], 120, True)
-        require(name.casefold() not in seen, "Count each warehouse once per product")
-        seen.add(name.casefold())
+        # Compare names as displayed in count history. Preserve the entered label.
+        identity = " ".join(name.split()).casefold()
+        require(identity not in seen, "Count each warehouse once per product")
+        seen.add(identity)
         locations[name] = str(invoicing.decimal(entry["quantity"]))
     actual = sum(Decimal(q) for q in locations.values())
     payload = dict(item=row["id"], day=today, locations=locations, counted=str(actual),

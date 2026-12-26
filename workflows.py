@@ -7,6 +7,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 import operations as o
+from relationships import local_id
 from migration import require
 
 SCHEMA = """
@@ -107,9 +108,10 @@ def ensure_account(c, s, name, role):
 
 def validate_job(c, p, person):
     if p.get("job"):
-        r = o.one(c, "SELECT contact FROM jobs WHERE id=?", int(p["job"]))
+        job = local_id(p["job"])
+        r = o.one(c, "SELECT contact FROM jobs WHERE id=?", job)
         require(r["contact"] == person, "This job belongs to another contact")
-        return int(p["job"])
+        return job
 
 
 def prepare(c, s, p, when, person, *, taxable=None):
@@ -147,14 +149,14 @@ def journal_lines(p, detail, accounts, main, permitted):
     sign = 1 if kind in ("Bill", "Expense", "Receipt") else -1
     cents = Counter()
     for line in items:
-        acc = int(line["account"])
-        require(accounts[acc]["role"] in permitted, "Invalid account for this entry")
+        acc = local_id(line["account"])
+        require(acc in accounts and accounts[acc]["role"] in permitted, "Invalid account for this entry")
         cents[acc] += sign * o.money(line["amount"])
     if detail.get("tax"):
         cents[detail["taxAccount"]] += sign * detail["tax"]
     cents[main] = -sum(cents.values())
     if detail.get("fxDocument"):
-        bank = int(p["bank"])
+        bank = local_id(p["bank"])
         cents[bank] = sign * detail["fxCash"]
         if detail["fxGain"]:
             cents[detail["fxAccount"]] = -detail["fxGain"]
@@ -205,7 +207,9 @@ def decorate(c, acts):
 
 def correct(c, s, p):
     by_id = {a["id"]: a for a in o.register(c)}
-    a = by_id[int(p["id"])]
+    key = local_id(p.get("id"))
+    require(key in by_id, "Choose an existing transaction")
+    a = by_id[key]
     mode = p["mode"]
     require(mode in ("Void", "Reverse"), "Invalid correction")
     blocked = o.correction_block(a)
@@ -277,8 +281,8 @@ def dispatch(c, s, p):
     if op == "reopen":
         return reopen(c, p)
     if op == "mark":
-        bank = int(p["bank"])
-        a = {a["id"]: a for a in o.register(c)}[int(p["id"])]
+        bank = local_id(p["bank"])
+        a = {a["id"]: a for a in o.register(c)}[local_id(p["id"])]
         require(
             o.chart(c)[bank]["role"] == "BANK"
             and bank_value(a, bank)
@@ -297,7 +301,7 @@ def dispatch(c, s, p):
     if op == "job":
         return c.exec_driver_sql(
             "INSERT INTO jobs(contact,name) VALUES(?,?)",
-            (int(p["contact"]), o.text(p["name"])),
+            (local_id(p["contact"]), o.text(p["name"])),
         ).lastrowid
     if op == "budget":
         month = date.fromisoformat(p["month"] + "-01")
@@ -388,7 +392,7 @@ def investment(c, s, p):
             (str(price), day, p["id"]),
         )
         return p["id"]
-    bank = int(p["bank"])
+    bank = local_id(p["bank"])
     require(o.chart(c)[bank]["role"] == "BANK", "Choose a bank account")
     kind = p["kind"]
     symbol = o.text(p["symbol"], 20).upper()
@@ -512,7 +516,7 @@ def amortize(p):
 def loan(c, s, p):
     if p["op"] == "loan":
         terms = amortize(p)
-        bank = int(p["bank"])
+        bank = local_id(p["bank"])
         require(o.chart(c)[bank]["role"] == "BANK", "Choose a bank account")
         name = o.text(p["name"], 120)
         account = o.account(
@@ -587,7 +591,7 @@ def foreign_document(p):
 
 
 def settle(c, s, p):
-    doc = {a["id"]: a for a in o.register(c)}[int(p["id"])]
+    doc = {a["id"]: a for a in o.register(c)}[local_id(p["id"])]
     detail = doc["detail"]
     n = o.money(p["units"])
     rate = decimal(p["rate"])
@@ -633,7 +637,7 @@ def settle(c, s, p):
         {
             "day": p["day"],
             "kind": "Receipt" if receipt else "Payment",
-            "bank": int(p["bank"]),
+            "bank": local_id(p["bank"]),
             "contact": doc["contact"],
             "description": f"Settle {doc['num']} · {dollars(n)} {detail['currency']}",
             "amount": dollars(applied),

@@ -14,7 +14,7 @@ import { DocumentActions } from "../../sales-and-expenses";
 import { surface, targetRecord, launch, settings } from "../../../host";
 import { motion } from "../../../movement";
 import { csv } from "../../../workflow-format";
-import { numberOf, tones, SignedMoney, usd, status, dt, displayType } from "../../../format";
+import { numberOf, tones, SignedMoney, usd, status, historyStatus, dt, displayType } from "../../../format";
 import { documentTotals } from "../../sales-and-expenses/totals";
 import { exportDocuments } from "../../sales-and-expenses/documents";
 import { canCopy, canEdit, canPay, paymentFor } from "../../../shared/transactions";
@@ -54,6 +54,7 @@ export function DocumentTools({
       );
     const sale = row.kind === "Invoice";
     const payable = !!paymentFor(row.kind);
+    const history = historyStatus(row, book.today);
     const movement = motion(book.accounts, book.today)(row);
     async function download() {
       setPending(true);
@@ -79,13 +80,22 @@ export function DocumentTools({
             .join(" · ")}
         </div>
         <div className="doc-row">
-          <span>{payable ? "Balance due" : movement.label || row.kind}</span>
-          <strong>
-            <SignedMoney
-              value={payable ? row.balance : movement.delta || row.total}
-              kind={!payable && movement.delta ? undefined : row.kind}
-            />
-          </strong>
+          {history ? (
+            <>
+              <span>{history} · {row.original ? "Offset amount" : "Original amount"}</span>
+              <strong>{usd(row.displayTotal ?? row.total)}</strong>
+            </>
+          ) : (
+            <>
+              <span>{payable ? "Balance due" : movement.label || row.kind}</span>
+              <strong>
+                <SignedMoney
+                  value={payable ? row.balance : movement.delta || row.total}
+                  kind={!payable && movement.delta ? undefined : row.kind}
+                />
+              </strong>
+            </>
+          )}
         </div>
         <div className="doc-actions">
           {canPay(row) && (

@@ -9,6 +9,7 @@ from datetime import date, datetime
 
 import operations as o
 import workflows as w
+from relationships import local_id
 from migration import require
 
 
@@ -139,7 +140,7 @@ def rows(body, fmt):
 
 def review(c, p):
     require(p.get("format") in ("ISO", "MDY", "DMY"), "Choose a date format")
-    bank = int(p["bank"])
+    bank = local_id(p["bank"])
     require(o.chart(c)[bank]["role"] == "BANK", "Choose a bank account")
     body = o.text(p["body"], 2_000_000)
     existing = (
@@ -208,7 +209,7 @@ def preview(path, p):
 
 
 def commit(c, s, p):
-    bank = int(p["bank"])
+    bank = local_id(p["bank"])
     available = {r["fingerprint"]: r for r in review(c, p)}
     used = set()
     ids = set()
@@ -226,12 +227,12 @@ def commit(c, s, p):
         )
         ids.add(r["fingerprint"])
         if choice.get("match"):
-            i = int(choice["match"])
+            i = local_id(choice["match"])
             require(
                 i in r["matches"] and i not in used, "Invalid or repeated bank match"
             )
         else:
-            account = int(choice["account"])
+            account = local_id(choice["account"])
             require(
                 not (r["matches"] or r["linked"]) or choice.get("distinct") is True,
                 "Review the possible duplicate first",

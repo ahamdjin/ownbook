@@ -12,10 +12,12 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from urllib.request import urlopen
 
+from startup_control import StartupControl
 from twenty.workspace_config import BOOK_PORT, BOOK_ORIGIN, TWENTY_ORIGIN, TWENTY_PORT
 from twenty.accounting_workflows import activate, templates
 from twenty.business import DATA, EMAIL, LEGACY_EMAIL, Business, private
 
+control = StartupControl()
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 os.umask(0o077)
@@ -48,6 +50,7 @@ def check_port(port):
     import errno
 
     for attempt in range(75):
+        control.checkpoint()
         with socket.socket() as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
@@ -118,6 +121,7 @@ class Primary(Business):
         # Compose may replace a container when its configuration changes.
         # Resolve database identity after that step, before starting Twenty.
         self.compose("up", "-d", "--pull", "never", "db", "redis")
+        control.checkpoint()
         marker = DATA / "initialized-db.json"
         prior = marker.read_text() if marker.is_file() else None
         current = self.database_identity()
@@ -156,26 +160,51 @@ class Primary(Business):
         once("twenty-auto-open", "enabled")
         if not self.compose("ps", "--status", "running", "-q", "server").strip():
             check_port(self.port)
+        control.checkpoint()
         self.start()
+        # Wait for Compose health and migrations. Never stop between an
+        # onboarding mutation and its matching local workspace ID.
+        control.checkpoint()
         if not (DATA / "workspace").exists():
             self.onboard("OwnBook")
         self.verify()
         self.remember_database()
+        control.checkpoint()
         if not (DATA / "extension-installed").exists():
             status("Connecting the accounting pages to OwnBook…")
             self.profile()
             self.archive_examples()
             self.wait_for_schema()
+            control.checkpoint()
             self.install()
             once("extension-installed", "1")
+            control.checkpoint()
         if not (DATA / "routes.json").exists():
             status("Setting up the dashboard and workflows…")
             self.session()
             self.roles()
             templates(self.query)
+            control.checkpoint()
             self.routes()
+            control.checkpoint()
             self.start(routes_updated=True)
             self.verify()
+
+
+def check_accounting_libraries():
+    # First load of the unpacked native libraries can take several seconds
+    # on macOS. Check them in the actual posting interpreter while the CRM
+    # starts. This process never opens a book or connects to PostgreSQL.
+    if sys.platform == "darwin":
+        try:
+            run(
+                ROOT / "engine/bin/python", "-I", "-B", "-c",
+                "import psycopg, markupsafe; from lxml import etree, objectify",
+            )
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise RuntimeError(
+                "OwnBook could not load the accounting libraries. Check the local launch log."
+            ) from exc
 
 
 def prepare():
@@ -193,7 +222,7 @@ def prepare():
             stderr=subprocess.DEVNULL,
         )
         if found.returncode:
-            run(*docker, "pull", image)
+            control.download(*docker, "pull", image)
 
     status("Checking local services and downloading missing components…")
     try:
@@ -202,6 +231,7 @@ def prepare():
     except subprocess.CalledProcessError:
         print("ERROR Download failed. Check your internet connection, then retry.", flush=True)
         raise SystemExit(1) from None
+    control.checkpoint()
     if not (DATA / "tryton/pg.env").exists():
         check_port(25488)
         for name in (
@@ -225,11 +255,16 @@ def prepare():
         if first
         else "Starting your workspace…"
     )
+    control.checkpoint()
     primary = Primary()
-    with ThreadPoolExecutor(max_workers=1) as pool:
+    # Exiting this pool also joins the accounting template transaction.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        libraries = pool.submit(check_accounting_libraries)
         accounting = pool.submit(run, "sh", "tryton_engine/start.sh")
         primary.configure()
         accounting.result()
+        libraries.result()
+    control.checkpoint()
     status("Creating your empty book…" if first else "Checking your local book…")
     import ledger_views
 
@@ -239,9 +274,11 @@ def prepare():
         import app
 
         app.create_app(DATA / "workspaces", BOOK_PORT, [])
+        control.checkpoint()
     book = (DATA / "primary-book").read_text().strip()
     status("Updating accounting views…")
     ledger_views.sync(DATA / "workspaces" / (book + ".sqlite"))
+    control.checkpoint()
     if not (DATA / "workflows-installed").exists():
         primary.session()
         activate(primary.query)
@@ -267,6 +304,7 @@ def serve():
     )
     try:
         for _ in range(120):
+            control.checkpoint()
             if server.poll() is not None:
                 raise RuntimeError("Ledger service exited")
             try:
@@ -280,22 +318,18 @@ def serve():
             time.sleep(0.5)
         else:
             raise RuntimeError("Ledger service did not respond")
+        control.checkpoint()
         status("Ready")
         if "--check" in sys.argv:
             return
-        import select
         import threading
 
         def browse():
             launch(lambda url: run("/usr/bin/open", url))
 
         while server.poll() is None:
-            if select.select([sys.stdin], [], [], 1)[0]:
-                command = sys.stdin.readline().strip()
-                if command == "open":
-                    threading.Thread(target=browse, daemon=True).start()
-                else:
-                    return
+            if control.command(timeout=1) == "open":
+                threading.Thread(target=browse, daemon=True).start()
         raise RuntimeError("The ledger stopped unexpectedly")
     finally:
         if server.poll() is None:
@@ -306,8 +340,11 @@ def serve():
 if __name__ == "__main__":
     os.environ["OWNBOOK_ENGINE"] = "tryton"
     os.environ["OWNBOOK_QBO_EXTRAS"] = "0"
+    if "--check" not in sys.argv:
+        control.take_stdin()
     try:
         prepare()
+        control.checkpoint()
         serve()
     finally:
         stop()

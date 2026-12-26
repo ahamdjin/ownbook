@@ -31,3 +31,34 @@ export const launch = (intent: string, record?: string) =>
   sendHost({ type: "ledger:document", intent, record });
 export const settings = (page: string, kind?: string) =>
   sendHost({ type: "ledger:settings", page, kind });
+
+// A secondary switch may release only the tab that initiated it.
+export async function workspaceHandoff(destination?: string): Promise<{workspaceTab?: string}> {
+  // The primary server stays running. Returning there never pauses another
+  // server, even if this tab's registration socket is still reconnecting.
+  if (!embedded || host === workspace.defaultHost ||
+      destination === workspace.defaultHost || destination === host) return {};
+  // The host replies immediately, even while its registration socket is
+  // reconnecting. Retry only the ID lookup, never a create or switch request.
+  const requestTab = () => sendHost("ledger:workspace-tab");
+  return new Promise<{workspaceTab: string}>((resolve, reject) => {
+    const retry = setInterval(requestTab, 200);
+    function cleanup() {
+      clearInterval(retry);
+      clearTimeout(timeout);
+      cancel();
+    }
+    const cancel = listenHost(event => {
+      if (event.data?.type !== "ledger:workspace-tab") return;
+      const value = event.data.workspaceTab;
+      if (typeof value !== "string" || !/^[a-f0-9]{32}$/.test(value)) return;
+      cleanup();
+      resolve({workspaceTab: value});
+    });
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("Workspace connection unavailable. Save your work and reload this tab."));
+    }, 2000);
+    requestTab();
+  });
+}

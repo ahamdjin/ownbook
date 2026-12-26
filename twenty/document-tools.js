@@ -152,11 +152,12 @@
   // The shared read model owns direction. Display, sort and filter must
   // agree even if the user hides Type or changes the order of columns.
   let currencies = new Map();
+  let historyStates = new Map();
   const renderedMoney = new WeakMap();
   const fieldClass = header => [...header.classList].find(c => /^record-table-column-field-\d+$/.test(c));
   // Reuse the native symbol and exact decimal string. Never round a
   // projected amount through JS Number or change the saved record.
-  function presentMoney(node, symbol, digits = 2) {
+  function presentMoney(node, symbol, digits = 2, prefix = "") {
     const previous = renderedMoney.get(node);
     const raw = previous?.text === node.data ? previous.raw : node.data;
     const match = /^([+−-]?)([\d,]+)(?:\.(\d+))?$/.exec(raw.trim());
@@ -165,7 +166,7 @@
     const amount = match[2] + (fraction ? "." + fraction : "");
     const negative = match[1] === "-" || match[1] === "−";
     const sign = !/[1-9]/.test(amount) ? "" : negative ? "−" : "+";
-    const text = sign + symbol + amount;
+    const text = prefix + sign + symbol + amount;
     renderedMoney.set(node, {raw, text});
     if (node.data !== text) node.data = text;
     return sign === "−" ? "red" : sign ? "green" : undefined;
@@ -191,7 +192,7 @@
       const tone = presentMoney(value, symbol.textContent.trim(), currencies.get(id));
       if (tone === null) continue;
       symbol.dataset.bankCurrency = "";
-      if (tone) field.dataset.bankTone = tone;
+      if (tone && !(key === "amount" && historyStates.has(id))) field.dataset.bankTone = tone;
       else delete field.dataset.bankTone;
     }
   }
@@ -205,6 +206,7 @@
       Overdue:"red", Paid:"green", Partial:"orange", Active:"green", "Needs review":"orange", Accepted:"green",
     };
     const headers = [...table.querySelectorAll(".header-cell")];
+    const showStatus = headers.some(h => h.textContent.trim() === "Status");
     for (const header of headers) {
       const key = header.textContent.trim();
       if (!["Amount","Spent","Received","Payment","Deposit","Market value","Cost basis","Asset value","Realized","Running balance","Balance","Money in","Money out","Open balance","Balance due","Outstanding","Status"].includes(key)) continue;
@@ -220,8 +222,13 @@
           if (node?.nodeType !== Node.TEXT_NODE || !currency) continue;
           const row = cell.closest("[data-selectable-id]");
           const id = row?.dataset.selectableId;
-          tone = presentMoney(node, currency, currencies.get(id));
+          // The face amount stays available for reconciliation. If Status
+          // is hidden, keep the correction visible alongside that number.
+          const history = key === "Amount" && historyStates.get(id);
+          tone = presentMoney(node, currency, currencies.get(id),
+            history && !showStatus ? history + " · " : "");
           if (tone === null) continue;
+          if (history) tone = undefined;
           symbol.dataset.bankCurrency = "";
         }
         if (tone) cell.dataset.bankTone = tone;
@@ -479,6 +486,7 @@
         summary.nextElementSibling !== bar)
     ) {
       currencies.clear();
+      historyStates.clear();
       if (scope?.slug !== slug) scope = null;
       if (selected?.slug !== slug) selected = null;
       summary.remove();
@@ -625,6 +633,7 @@
       summary.dataset.ready = "true";
       sendReport();
       currencies = new Map(e.data.currencies);
+      historyStates = new Map(e.data.history);
       markMovement(slug);
       presentPanel(slug);
       sendScope();

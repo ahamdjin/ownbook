@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch, call
+from unittest.mock import Mock, call, patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import workspace
@@ -78,6 +78,53 @@ class BusinessTest(unittest.TestCase):
         with patch("workspace.time.monotonic", return_value=46):
             self.assertIsNone(self.registry.redeem(second))
 
+    def test_in_flight_handoffs_protect_the_destination_until_each_tab_connects(self):
+        b = self.secondary()
+        with patch.object(Business, "compose", return_value="running"), patch.object(Business, "finish_setup"):
+            first = self.registry.open(self.other)
+            # The first browser has not reached the redirect yet. Returning
+            # home and joining it are safe. Creating a third book is not.
+            self.registry.open(self.primary)
+            with self.assertRaisesRegex(workspace.WorkspaceUnavailable, "opening"):
+                with self.registry.switching():
+                    self.fail("would stop the destination before redirect")
+            second = self.registry.open(self.other)
+            a = self.registry.redeem(first).split("#ownbook-arrival=")[1]
+            self.assertIsNone(self.registry.redeem(first))
+            c = self.registry.redeem(second).split("#ownbook-arrival=")[1]
+            self.assertNotEqual(a, c)
+            with self.registry.tab(b.origin), self.registry.tab(workspace.ORIGIN, c):
+                pass  # Neither a reload nor a mismatched origin can claim c.
+            with self.registry.tab(b.origin, a) as tab:
+                with self.assertRaisesRegex(workspace.WorkspaceUnavailable, "opening"):
+                    with self.registry.switching(tab=tab):
+                        self.fail("the second tab is still loading")
+            with self.registry.tab(b.origin, c) as tab:
+                with self.registry.switching(tab=tab):
+                    pass
+
+    def test_abandoned_workspace_handoffs_expire_without_blocking_saves(self):
+        self.secondary()
+        with (
+            patch.object(Business, "compose", return_value="running"),
+            patch.object(Business, "finish_setup"),
+            patch("workspace.time.monotonic", return_value=0) as now,
+        ):
+            lost = self.registry.open(self.other)
+            loading = self.registry.open(self.other)
+            now.return_value = 40
+            self.assertIsNotNone(self.registry.redeem(loading))
+            now.return_value = 46
+            self.assertIsNone(self.registry.redeem(lost))
+            with self.registry.saving():
+                pass
+            with self.assertRaisesRegex(workspace.WorkspaceUnavailable, "opening"):
+                with self.registry.switching():
+                    self.fail("loading tab lost protection after a slow redirect")
+            now.return_value = 86
+            with self.registry.switching():
+                pass
+
     def test_ambiguous_legacy_books_fail_closed(self):
         legacy = self.data / "legacy" / "workspaces"
         legacy.mkdir(parents=True)
@@ -93,9 +140,10 @@ class BusinessTest(unittest.TestCase):
             self.assertEqual(self.registry.redeem(ticket), workspace.ORIGIN + "/accounting/overview")
             compose.assert_not_called()
 
-    def test_switch_and_save_exclude_each_other_until_sync_finishes(self):
+    def test_only_a_switch_that_can_suspend_a_server_waits_for_saves(self):
         from threading import Event
 
+        self.secondary()
         started, release = Event(), Event()
 
         def saving():
@@ -108,15 +156,124 @@ class BusinessTest(unittest.TestCase):
             try:
                 self.assertTrue(started.wait(3))
                 with self.registry.saving():
+                    ticket = self.registry.open(self.primary)
+                    self.assertEqual(self.registry.redeem(ticket), workspace.ORIGIN + "/accounting/overview")
                     with self.assertRaisesRegex(ValueError, "saving"):
-                        self.registry.open(self.primary)
+                        self.registry.open(self.other)
                 with self.assertRaisesRegex(ValueError, "saving"):
-                    self.registry.open(self.primary)
+                    self.registry.open(self.other)
                 self.assertFalse(self.registry.tickets)
             finally:
                 release.set()
             pending.result()
         self.assertIsNotNone(self.registry.redeem(self.registry.open(self.primary)))
+
+    def test_saves_only_conflict_with_switches_that_can_pause_their_book(self):
+        self.secondary()
+        third = "c" * 32
+        with self.registry.saving(self.primary):
+            with self.registry.switching():
+                with self.registry.saving(self.primary):
+                    pass
+                with self.assertRaisesRegex(ValueError, "opening"):
+                    with self.registry.saving(self.other):
+                        self.fail("secondary may be paused during creation")
+            with self.registry.switching(target=self.other):
+                with self.registry.saving(self.other):
+                    pass
+                with self.assertRaisesRegex(ValueError, "opening"):
+                    with self.registry.saving(third):
+                        self.fail("another secondary may be paused")
+        with self.registry.saving(self.other):
+            with self.registry.saving(self.other):
+                with self.registry.switching(target=self.other):
+                    pass
+            with self.assertRaisesRegex(ValueError, "saving"):
+                with self.registry.switching():
+                    self.fail("first save is still active")
+            with self.registry.saving(third):
+                with self.assertRaisesRegex(ValueError, "saving"):
+                    with self.registry.switching(target=self.other):
+                        self.fail("would pause the third book")
+        with self.registry.switching():
+            pass
+
+    def test_another_live_tab_protects_its_workspace_until_disconnect(self):
+        b = self.secondary()
+        with self.registry.tab(b.origin) as first:
+            with self.registry.tab(b.origin) as second:
+                self.assertNotEqual(first, second)
+                with self.assertRaisesRegex(ValueError, "another tab"):
+                    with self.registry.switching(tab=first):
+                        self.fail("would have suspended the editor")
+                with self.registry.switching(target=self.other):
+                    pass  # Reopening the same workspace has no competing tenant.
+                self.registry.open(self.primary)
+            with self.assertRaisesRegex(ValueError, "another tab"):
+                with self.registry.switching(tab=second):
+                    self.fail("stale tab bypassed the guard")
+            with self.registry.switching(tab=first):
+                pass
+        with self.registry.switching():
+            pass
+
+    def test_saving_can_start_during_primary_handoff(self):
+        with self.registry.switching(target=self.primary):
+            with self.registry.saving():
+                pass
+            ticket = self.registry.open(self.primary)
+            self.assertEqual(self.registry.redeem(ticket), workspace.ORIGIN + "/accounting/overview")
+
+    def test_host_disconnect_releases_only_its_own_tab(self):
+        import asyncio
+        from app import create_app, BOOK_PORT
+
+        origin = self.secondary().origin
+        app = create_app(self.folder, BOOK_PORT, [], registry=self.registry)
+
+        async def visit(query=b""):
+            inbound = asyncio.Queue()
+            outbound = asyncio.Queue()
+            scope = dict(type="websocket", scheme="ws", path="/workspace-tab",
+                         query_string=query, headers=[
+                             (b"host", f"127.0.0.1:{BOOK_PORT}".encode()),
+                             (b"origin", origin.encode()),
+                         ])
+            await inbound.put({"type": "websocket.connect"})
+            task = asyncio.create_task(app(scope, inbound.get, outbound.put))
+            try:
+                self.assertEqual((await asyncio.wait_for(outbound.get(), 3))["type"], "websocket.accept")
+                token = (await asyncio.wait_for(outbound.get(), 3))["text"]
+                with self.assertRaisesRegex(ValueError, "another tab"):
+                    with self.registry.switching():
+                        self.fail("would suspend an open workspace")
+                with self.registry.switching(tab=token):
+                    pass
+            finally:
+                await inbound.put({"type": "websocket.disconnect", "code": 1000})
+                await task
+            with self.registry.switching():
+                pass
+
+        asyncio.run(visit())
+        with patch.object(Business, "compose", return_value="running"), patch.object(Business, "finish_setup"):
+            ticket = self.registry.open(self.other)
+            arrival = self.registry.redeem(ticket).split("#ownbook-arrival=")[1]
+            asyncio.run(visit(("arrival=" + arrival).encode()))
+
+    def test_pause_rechecks_tabs_and_resolves_path_aliases(self):
+        b = self.secondary()
+        alias = self.data / "alias"
+        alias.symlink_to(self.data, target_is_directory=True)
+        registry = workspace.Registry(alias / self.folder.name, True)
+        with patch.object(Business, "compose", return_value="running") as compose:
+            registry.pause_others(b)
+            compose.assert_not_called()
+            with registry.switching():
+                with registry.tab(b.origin):
+                    with self.assertRaisesRegex(ValueError, "another tab"):
+                        registry.pause_others(None)
+            compose.assert_called_once_with("ps", "-q")
 
     def test_failed_switch_or_save_releases_interlock(self):
         with self.assertRaisesRegex(RuntimeError, "interrupted"):
@@ -128,7 +285,8 @@ class BusinessTest(unittest.TestCase):
                     with self.registry.saving():
                         self.fail("competing save started")
                 with self.assertRaisesRegex(ValueError, "opening"):
-                    self.registry.open(self.primary)
+                    with self.registry.switching():
+                        self.fail("competing creation started")
                 raise RuntimeError("setup failed")
         with self.registry.saving():
             pass
@@ -191,6 +349,59 @@ class BusinessTest(unittest.TestCase):
             refresh.assert_not_called()
             compose.assert_called_once()
 
+    def test_startup_errors_release_switch_without_issuing_a_ticket(self):
+        import subprocess
+
+        self.secondary()
+        for error, message in (
+            (subprocess.TimeoutExpired(["compose"], 300), "did not finish starting"),
+            (subprocess.CalledProcessError(1, ["compose"], stderr="private"), "could not start"),
+        ):
+            with (
+                patch.object(self.registry, "pause_others"),
+                patch.object(Business, "compose", return_value=""),
+                patch.object(Business, "start", side_effect=error),
+                self.assertRaisesRegex(workspace.WorkspaceUnavailable, message) as caught,
+            ):
+                self.registry.open(self.other)
+            self.assertNotIn("private", str(caught.exception))
+            self.assertFalse(self.registry.tickets)
+            with self.registry.saving():
+                pass
+
+    def test_network_capacity_error_on_create_and_reopen(self):
+        import subprocess
+
+        failure = subprocess.CalledProcessError(
+            1, ["compose", "up"],
+            stderr="private details: all predefined address pools have been fully subnetted",
+        )
+        self.secondary()
+        with (
+            patch.object(self.registry, "pause_others"),
+            patch("workspace.setup_capacity"),
+            patch.object(Business, "compose", return_value=""),
+            patch.object(Business, "start", side_effect=failure),
+        ):
+            for action in (
+                lambda: self.registry.provision("c" * 32, "Third"),
+                lambda: self.registry.open(self.other),
+            ):
+                with self.assertRaisesRegex(ValueError, "Docker has no free network") as caught:
+                    action()
+                self.assertNotIn("private details", str(caught.exception))
+                self.assertFalse(self.registry.tickets)
+            with self.registry.saving():
+                pass
+
+    def test_late_tab_during_provision_keeps_recovery_instructions(self):
+        b = self.secondary()
+        with patch.object(Business, "compose", return_value="running"):
+            with self.registry.switching():
+                with self.registry.tab(b.origin):
+                    with self.assertRaisesRegex(ValueError, "another tab"):
+                        self.registry.provision("c" * 32, "Third")
+
     def test_same_book_handoffs_only_after_successful_provision(self):
         with (
             patch.object(self.registry, "pause_others"),
@@ -200,16 +411,21 @@ class BusinessTest(unittest.TestCase):
                 "onboard", "profile", "archive_examples", "wait_for_schema", "install",
                 "session", "roles", "routes", "verify",
             )}),
-            patch.object(Business, "compose", return_value=""),
+            patch.object(Business, "compose", return_value="running"),
             patch.object(Business, "start") as start,
             patch.object(Business, "finish_setup") as finish,
         ):
             finish.side_effect = [OSError("interrupted"), None, None, None, None]
+            post = Mock()
             with self.assertRaisesRegex(ValueError, "setup failed"):
-                self.registry.provision("c"*32, "Test")
+                self.registry.provision("c"*32, "Test", before_ready=post)
+            post.assert_not_called()
             with self.assertRaisesRegex(ValueError, "setup incomplete"):
                 self.registry.open("c"*32)
-            self.registry.provision(self.other, "Test")
+            post.side_effect = lambda b: self.assertFalse((b.root / "ready").exists())
+            business = self.registry.provision(self.other, "Test", before_ready=post)
+            post.assert_called_once_with(business)
+            self.assertEqual((business.root / "ready").read_text(), self.other)
             self.registry.open(self.other)
             self.registry.open(self.other)
             self.registry.open(self.primary)
@@ -219,6 +435,46 @@ class BusinessTest(unittest.TestCase):
                 call(publish=False)
             ])
             self.assertEqual(start.call_count, 2)
+
+    def test_book_failure_after_setup_stops_unpublished_workspace(self):
+        with (
+            patch.object(self.registry, "pause_others"),
+            patch("workspace.setup_capacity"),
+            patch("twenty.accounting_workflows.templates"),
+            patch.multiple(Business, **{name: lambda *args, **kwargs: None for name in (
+                "start", "onboard", "profile", "archive_examples", "wait_for_schema",
+                "install", "session", "roles", "routes", "finish_setup",
+            )}),
+            patch.object(Business, "compose") as compose,
+        ):
+            post = Mock(side_effect=ValueError("Source failed validation"))
+            with self.assertRaisesRegex(ValueError, "Source failed validation"):
+                self.registry.provision(self.other, "Test", before_ready=post)
+            post.assert_called_once()
+            compose.assert_called_with("stop", "--timeout", "15")
+            self.assertFalse((post.call_args.args[0].root / "ready").exists())
+
+    def test_stopped_server_after_warm_handoff_reloads_final_routes(self):
+        b = self.secondary()
+        with (
+            patch.object(self.registry, "business", return_value=b),
+            patch.object(b, "compose", side_effect=["running", "", ""]),
+            patch.object(b, "finish_setup") as warm,
+            patch.object(b, "start") as start,
+            patch.object(b, "verify") as verify,
+            patch.object(b, "refresh_new_routes", side_effect=[ValueError("stale"), None]) as routes,
+        ):
+            first = self.registry.open(self.other)
+            self.assertIsNotNone(self.registry.redeem(first))
+            with self.assertRaisesRegex(ValueError, "stale"):
+                self.registry.open(self.other)
+            self.assertFalse(self.registry.tickets)
+            retry = self.registry.open(self.other)
+            self.assertEqual(self.registry.redeem(retry).split("#")[0], b.origin + "/accounting/overview")
+            warm.assert_called_once_with(publish=False)
+            self.assertEqual(start.call_count, 2)
+            self.assertEqual(verify.call_count, 2)
+            self.assertEqual(routes.call_args_list, [call(publish=False)] * 2)
 
     def test_seed_record_access_waits_for_identity_and_schema(self):
         b = Business.new(self.data / "businesses" / self.other)
@@ -244,3 +500,90 @@ class BusinessTest(unittest.TestCase):
             wait.side_effect = lambda: events.append("ready")
             b.archive_examples()
             self.assertEqual(events, ["verified", "ready", "opportunities", "people", "companies"])
+
+    def test_fresh_record_api_can_outlast_three_failed_reads(self):
+        b = Business.new(self.data / "businesses" / self.other)
+        responses = [ValueError("initializing")] * 3 + [
+            {kind: {"edges": []}} for kind in ("opportunities", "people", "companies")
+        ]
+        with (
+            patch("twenty.business.time.sleep") as sleep,
+            patch.object(b, "verify") as verify,
+            patch.object(b, "wait_for_schema") as wait,
+            patch.object(b, "query", side_effect=responses) as query,
+        ):
+            b.archive_examples()
+            self.assertEqual(query.call_args_list[:4], [query.call_args_list[0]] * 4)
+            self.assertEqual(verify.call_count, 4)
+            self.assertEqual(wait.call_count, 4)
+            self.assertEqual(sleep.call_count, 3)
+            self.assertEqual(query.call_count, 6)
+
+    def test_setup_retries_reads_only_and_rechecks_identity(self):
+        b = Business.new(self.data / "businesses" / self.other)
+        seed = {"id": "822639e5-9bf7-40f1-8882-a11140362339", "createdBy": {"source": "SYSTEM"}}
+        with (
+            patch("twenty.business.time.sleep"),
+            patch.object(b, "wait_for_schema") as wait,
+            patch.object(b, "verify") as verify,
+            patch.object(b, "query") as query,
+        ):
+            query.side_effect = [
+                ValueError("record API initializing"),
+                {"opportunities": {"edges": [{"node": seed}]}},
+                ValueError("mutation failed"),
+            ]
+            with self.assertRaisesRegex(ValueError, "mutation failed"):
+                b.archive_examples()
+            self.assertEqual(verify.call_count, 2)
+            self.assertEqual(wait.call_count, 2)
+            self.assertEqual(query.call_count, 3)
+            self.assertEqual(query.call_args_list[0], query.call_args_list[1])
+            self.assertEqual(query.call_args.kwargs["ids"], [seed["id"]])
+            query.reset_mock()
+            query.side_effect = ValueError("persistent error")
+            with self.assertRaisesRegex(ValueError, "persistent"):
+                b.archive_examples()
+            self.assertEqual(query.call_count, 6)
+            query.reset_mock()
+            verify.side_effect = [None, ValueError("identity mismatch")]
+            with self.assertRaisesRegex(ValueError, "identity mismatch"):
+                b.archive_examples()
+            query.assert_called_once()
+
+    def test_simultaneous_tabs_get_distinct_tickets_without_releasing_other_guards(self):
+        from threading import Event
+
+        b = self.secondary()
+        entered, release = Event(), Event()
+
+        def pause():
+            entered.set()
+            self.assertTrue(release.wait(10))
+
+        with (
+            patch.object(Business, "compose", return_value="running"),
+            patch.object(Business, "finish_setup"),
+            ThreadPoolExecutor(4) as pool,
+        ):
+            first = pool.submit(self.registry.open, self.other, pause)
+            try:
+                self.assertTrue(entered.wait(5))
+                second = pool.submit(self.registry.open, self.other)
+                primary = pool.submit(self.registry.open, self.primary).result(timeout=3)
+                self.assertEqual(self.registry.redeem(primary), workspace.ORIGIN + "/accounting/overview")
+                with self.assertRaisesRegex(ValueError, "opening"):
+                    with self.registry.saving():
+                        self.fail("competing save started")
+                with self.assertRaisesRegex(ValueError, "opening"):
+                    with self.registry.switching():
+                        self.fail("competing creation started")
+            finally:
+                release.set()
+            tokens = [first.result(), second.result()]
+            self.assertNotEqual(*tokens)
+            for token in tokens:
+                self.assertEqual(self.registry.redeem(token).split("#")[0], b.origin + "/accounting/overview")
+                self.assertIsNone(self.registry.redeem(token))
+            with self.registry.saving():
+                pass

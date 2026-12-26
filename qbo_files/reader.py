@@ -3,6 +3,8 @@
 from migration import require
 from qbo_reports import token
 
+from .checks import STAMP
+
 # Retain the existing import path for callers of the original file reader.
 from preservation.reader import amount, day, original, tables, text
 
@@ -142,6 +144,17 @@ def classify(title, rows, *, open_reports=False, custom=False, origin=None, audi
             require(
                 not any(vals[len(header) :]), f"{title} row {n} exceeds header width."
             )
+            # Intuit prints a timestamp below contacts in the blank gutter
+            # and below accounts in the first column. Keep the raw audit row.
+            if (
+                audit == 2
+                and ((kind in ("Customer", "Vendor") and not row[0])
+                     or (kind == "Account" and header[0] == "account"))
+                and not any(vals[1:])
+                and STAMP.fullmatch(vals[0])
+                and not any(any(rest) for rest in rows[n:])
+            ):
+                continue
             d = {"_row": str(n), "_label": next(v for v in vals if v), "_title": title}
             if origin and origin.get("layout") and kind in ("Customer","Vendor","Account","Item"):
                 from preservation.mapping import source_keys

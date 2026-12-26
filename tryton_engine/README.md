@@ -17,6 +17,8 @@ Before import verification or creation of a working book, [cluster.py](cluster.p
 
 Saving and downloading a backup do not require a new Tryton database. Keep the ZIP and its separate ID. If verification stops for low space, recover storage and retry from the saved import. If the shared volume is already full, Twenty itself may be unavailable until the volume recovers. Never infer that a database is disposable from an empty pending marker.
 
+For a complete local Mac installation, follow the [cold recovery procedure](../macos/RECOVERY.md). A matched accounting export alone omits the native CRM, its files and the shared provider archive.
+
 ## Concurrent import checks
 
 The gateway serializes checks against the shared `la_preview` database with session advisory lock 201023. It covers setup, retries and rollback. Closing the guard connection releases the lock on success or failure. The separate template creation lock 201022 is released before waiting. Ordinary workspace reads and posting use their own databases.
@@ -36,7 +38,19 @@ For a matched accounting backup of the primary workspace run
 .venv/bin/python -B -m tryton_engine.backup "$(cat data/primary-book)"
 ```
 
-A finished folder under data/tryton/backups contains the local SQLite file, PostgreSQL custom dump and manifest with checksums and the shared commit ID. The command holds the workspace lock and checks the dump inventory. The backup omits Twenty, original source captures, the engine configuration, credentials and delivery settings. Keep these separately. Copying just the SQLite file is insufficient. The original provider ZIP is a separate product from a working-book backup.
+A finished folder under `data/tryton/backups/<book>/` contains `<book>.sqlite`, `accounting.dump` and `manifest.json`. The command holds the workspace lock, audits the book, checks SQLite integrity and reads the dump inventory. Treat a directory without a complete manifest as unfinished. An inventory check alone cannot prove a successful restore.
+
+The pair covers one working book. PostgreSQL holds posted moves and the allocation record. SQLite holds the document details, local contacts, custom field definitions and values, embedded invoice attachments, allocation links and reporting projection. Preserve both files together with their original book ID. Keep separate copies of original provider files, the verified archive with its snapshot and capture IDs, external CRM data and metadata, host workspace mapping, engine configuration, credentials and external delivery settings. A provider ZIP alone cannot recover later work.
+
+### Isolated accounting recovery drill
+
+OwnBook has no full application restore command for this format. These are operator checks for a synthetic book in a disposable environment. Never point the drill at a running installation or overwrite a database, workspace or primary selection.
+
+1. Use two independent PostgreSQL 16 test clusters with the project test harness in [benchmarks](../benchmarks/README.md#disposable-tryton-storage). With `OWNBOOK_TEST_CLUSTER` set, the backup command uses that cluster's `workspaces/`, private port and `backups/`. Pass the synthetic book ID directly to `tryton_engine.backup`. Transfer the entire completed directory before the source fixture exits.
+2. Verify both SHA-256 digests against the manifest. Check SQLite integrity, foreign keys and the single `tryton_book.key` and `tid` against the manifest. Stop on any mismatch.
+3. On the empty target cluster, confirm the database is absent. Use PostgreSQL's `createdb -T template0` to create `la_<book>` as the test role. Use `pg_restore --exit-on-error --single-transaction` on the custom dump into that new database. Specify the private target host, port, role and database explicitly. Confirm the single `la_book.tid` equals the manifest commit. Stop on error and leave the original backup untouched.
+4. Place a fresh byte-verified copy of `<book>.sqlite` in the empty target workspace folder. Run `operations.check(path)` with Tryton enabled on that target before serving it. Compare the returned Tryton proof with the manifest. A normal page can read the SQLite projection alone. Use **Reports → Check books** to audit postings, and reconcile actual balances, allocations and posting IDs.
+5. Verify the separate archive with `archive.read` and original file hashes. Match the archive snapshot to the company and verify CRM links separately if used. Preserve pending markers in an interrupted installation and use normal engine recovery. Never combine a dump with an earlier working file, even for the same company.
 
 ## Verification on 17 December 2026
 

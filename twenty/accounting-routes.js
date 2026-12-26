@@ -1,6 +1,9 @@
 // The browser gets stable paths. Twenty's React Router reads its original
 // workspace targets from history.state.masked on initial load and Back/Forward.
 (() => {
+  // Capture the one-time arrival before routing rewrites the public URL.
+  const arrival = /^#ownbook-arrival=([a-f0-9]{32})$/.exec(location.hash)?.[1];
+  if (arrival) history.replaceState(history.state, "", location.pathname + location.search);
   if (location.pathname.replace(/\/$/, "") === "/settings/accounting") {
     const {masked, ...state} = history.state || {};
     history.replaceState(state, "", "/settings/custom-fields" + location.search);
@@ -127,6 +130,38 @@
     }
   }
   const ledger = window.ownBookWorkspace.bookOrigin;
+  // One lifetime per host tab, even on native pages with no accounting frame.
+  // Background tabs keep the socket without relying on throttled timers.
+  let workspaceTab;
+  if (location.origin !== registry.defaultHost) {
+    let connection, retry;
+    function connect() {
+      const registration = new URL("/workspace-tab", ledger);
+      registration.protocol = "ws:";
+      if (arrival) registration.searchParams.set("arrival", arrival);
+      const socket = new WebSocket(registration);
+      connection = socket;
+      socket.onmessage = ({data}) => {
+        if (socket === connection) workspaceTab = data;
+      };
+      socket.onclose = () => {
+        if (socket !== connection) return;
+        workspaceTab = undefined;
+        retry = setTimeout(connect, 1500);
+      };
+    }
+    window.addEventListener("pagehide", () => {
+      clearTimeout(retry);
+      workspaceTab = undefined;
+      const old = connection;
+      connection = undefined;
+      old?.close();
+    });
+    window.addEventListener("pageshow", e => {
+      if (e.persisted) connect();
+    });
+    connect();
+  }
   // Keep large ZIPs streaming directly to the browser. Only local document
   // and import pages need native downloads. Preserve every other sandbox flag.
   const downloadPages = new Set(
@@ -197,6 +232,21 @@
       )
     )
       return;
+    if (e.data === "ledger:workspace-ready" &&
+        editor?.firstChild?.contentWindow === e.source) {
+      // The child owns Back, Close and pending writes. Until it mounts,
+      // leave the native Escape fallback available for a failed frame load.
+      const frame = editor.firstChild;
+      editor.oncancel = event => {
+        event.preventDefault();
+        frame.contentWindow.postMessage("ledger:workspace-dismiss", ledger);
+      };
+      return;
+    }
+    if (e.data === "ledger:workspace-tab") {
+      e.source.postMessage({type: "ledger:workspace-tab", workspaceTab}, ledger);
+      return;
+    }
     if (e.data?.type === "ledger:spreadsheet") {
       const list = e.data.list;
       if (list !== "people" && list !== "companies") return;

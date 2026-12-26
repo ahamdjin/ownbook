@@ -1,11 +1,11 @@
 import type { Metric } from "../../shared/Toolbar";
 import { tones, dt, usd, gainTone, signedUsd, type R } from "../../format";
-import { motion, partyFor } from "../../movement";
+import { activityDeltas, partyFor } from "../../movement";
 
 const { received: green, spent: red, collect: blue, pay: orange } = tones;
 const total = (rows: R[], key: string) => rows.reduce((n, r) => n + r[key], 0);
 
-export function activityMetrics(book: R, kind: string): Metric[] {
+export function activityMetrics(book: R, kind: string, fullBook: R = book): Metric[] {
   if (
     kind === "Estimate" ||
     kind === "PurchaseOrder" ||
@@ -37,11 +37,7 @@ export function activityMetrics(book: R, kind: string): Metric[] {
       ],
     ];
   }
-  const flow = motion(book.accounts, book.today);
-  const amounts = book.acts
-    .filter((r: R) => r.kind === kind)
-    .map((r: R) => flow(r).delta)
-    .filter(Boolean);
+  const amounts = activityDeltas(fullBook, kind, book.acts);
   const outgoing = partyFor(kind) === "Vendor";
   const values = amounts.map((d: number) => (outgoing ? -d : d));
   const net = values.reduce((a: number, b: number) => a + b, 0);

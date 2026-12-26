@@ -120,6 +120,12 @@ export function allocationNumber(link: R, entries: R[]): string {
 }
 export const status = (a: R, d: string) =>
   a.paymentState || legacyStatus(a, d);
+// A correction keeps its original amount for audit. It is not a new payment.
+export function historyStatus(row: R, today: string): string {
+  const state = status(row, today);
+  return ["Voided", "Reversed", "Offset"].includes(state) ? state : "";
+}
+
 const legacyStatus = (a: R, d: string) =>
   a.correction
     ? a.correction === "Void"

@@ -196,7 +196,7 @@ def initialize(path, snapshot, roles, controls, rows):
 
 
 def payload(conn):
-    from operations import chart, data, register
+    from operations import APPLICATIONS, chart, data, register
 
     company = conn.exec_driver_sql("SELECT name FROM company").scalar_one()
     accounts = list(chart(conn).values())
@@ -221,7 +221,7 @@ def payload(conn):
     for a in acts:
         if a.get("correction"):
             links.append([a["txn"], by_activity[a["offset"]], 0, a["correction"]])
-        elif a["kind"] in ("Receipt", "Payment", "CreditMemo", "VendorCredit"):
+        elif a["kind"] in APPLICATIONS:
             for link in a["links"]:
                 if "members" in link:
                     # A single source payment can apply credits across many invoices.

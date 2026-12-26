@@ -1,0 +1,119 @@
+name: OwnBook container
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Publish tested Linux images to GitHub Packages
+        default: false
+
+concurrency: ownbook-container-release
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/ahamdjin/ownbook
+  VERSION: v0.1.6
+
+jobs:
+  build:
+    if: github.repository == 'ahamdjin/ownbook' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare the same pinned application as the desktop preview
+        run: |
+          git submodule update --init --depth 1 --jobs 4
+          git submodule status
+          python3 -B docker/prepare.py "$RUNNER_TEMP/context"
+      - name: Build and verify the native image
+        env:
+          OWNBOOK_IMAGE: ownbook:check-${{ matrix.arch }}
+        run: |
+          docker build --provenance=false -t "$OWNBOOK_IMAGE" \
+            --label org.opencontainers.image.title=OwnBook \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.version="$VERSION" "$RUNNER_TEMP/context"
+          test "$(docker inspect --format '{{.Architecture}}' "$OWNBOOK_IMAGE")" = "${{ matrix.arch }}"
+          bash docker/check.sh
+      - name: Save tested image
+        if: inputs.publish
+        run: docker image save ownbook:check-${{ matrix.arch }} | gzip -1 > "$RUNNER_TEMP/${{ matrix.arch }}.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.publish
+        with:
+          name: image-${{ matrix.arch }}
+          path: ${{ runner.temp }}/${{ matrix.arch }}.tar.gz
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: image-*
+          merge-multiple: true
+      - name: Publish only the already tested images
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null 2> error.txt; then
+            echo "Version already exists, refusing to replace it"; exit 1
+          fi
+          grep -Ei 'not found|manifest unknown|name unknown' error.txt || { cat error.txt; exit 1; }
+          refs=()
+          for arch in amd64 arm64; do
+            docker load -i "$arch.tar.gz"
+            image="ownbook:check-$arch"
+            test "$(docker inspect --format '{{.Architecture}}' "$image")" = "$arch"
+            test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$GITHUB_SHA"
+            ref="$IMAGE:$GITHUB_SHA-$arch"
+            docker tag "$image" "$ref"
+            docker push "$ref"
+            refs+=("$ref")
+          done
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "${refs[@]}"
+          docker buildx imagetools inspect "$IMAGE:$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  pull:
+    needs: publish
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Verify clean registry pull, startup, posting and persistence
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          export OWNBOOK_IMAGE="$IMAGE:$VERSION"
+          docker pull "$OWNBOOK_IMAGE"
+          docker logout ghcr.io
+          test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$OWNBOOK_IMAGE")" = "$GITHUB_SHA"
+          bash docker/check.sh

@@ -5,15 +5,44 @@ from datetime import date
 from threading import Barrier
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import hashlib
+import json
+import sqlite3
 import unittest
 from unittest.mock import patch
 
 import operations
 import tryton_engine as engine
+from tryton_engine.backup import backup
 
 
 @unittest.skipUnless(engine.enabled(), "requires dedicated Tryton PostgreSQL")
 class CommitRecovery(unittest.TestCase):
+    @unittest.skipUnless(engine.TEST is not None, "requires disposable cluster")
+    def test_matched_backup_uses_selected_cluster(self):
+        folder = engine.STORE / "workspaces"
+        folder.mkdir(exist_ok=True)
+        key = operations.initialize(folder, "Backup isolation", sample=True)
+        path = folder / (key + ".sqlite")
+        proof = operations.check(path)["tryton"]
+        target = backup(key)
+        self.assertEqual(target.parent, engine.STORE / "backups" / key)
+        manifest = json.loads((target / "manifest.json").read_text())
+        self.assertEqual(manifest["book"], key)
+        self.assertEqual(manifest["proof"], proof)
+        self.assertGreater(proof["postedMoves"], 0)
+        self.assertEqual(set(manifest["sha256"]), {path.name, "accounting.dump"})
+        for filename, expected in manifest["sha256"].items():
+            with (target / filename).open("rb") as stream:
+                self.assertEqual(hashlib.file_digest(stream, "sha256").hexdigest(), expected)
+        for copy in (path, target / path.name):
+            db = sqlite3.connect(f"{copy.as_uri()}?mode=ro", uri=True)
+            self.addCleanup(db.close)
+            self.assertEqual(
+                db.execute("SELECT key, tid FROM tryton_book").fetchall(),
+                [(key, manifest["tid"])],
+            )
+
     def test_parallel_import_previews(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
         invoke = engine.invoke

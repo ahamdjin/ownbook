@@ -165,6 +165,51 @@ class Workflows(unittest.TestCase):
         self.assertEqual(before["company"], self.view()["company"])
         o.check(self.path)
 
+    def test_one_payment_request_cannot_repeat_a_document(self):
+        for kind, payment in (("Invoice", "Receipt"), ("Bill", "Payment")):
+            with self.subTest(payment=payment):
+                doc = self.item(kind, "120")
+                before = self.view()
+                with self.assertRaisesRegex(ValueError, "duplicate document"):
+                    self.pay(payment, "40", [(doc, "20"), (str(doc), "20")])
+                self.assertEqual(self.view(), before)
+
+    def test_invalid_local_ids_cannot_redirect_money_or_corrections(self):
+        doc = self.item("Invoice", "120")
+        receipt = self.pay("Receipt", "40", [])
+        before = self.view()
+        for target in [True, doc + 0.7, 999999, None]:
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                self.save("apply", id=receipt, allocations=[{"id": target, "amount": "5"}])
+        for op, payload in [
+            ("apply", dict(id=receipt + 0.1, allocations=[{"id": doc, "amount": "5"}])),
+            ("correct", dict(id=receipt + 0.2, mode="Void", reason="Wrong record")),
+            ("post", dict(kind="Sale", bank=self.bank, day=self.today,
+                          items=[dict(account=self.ids["Service revenue"] + 0.5, amount="40")])),
+        ]:
+            with self.subTest(op=op), self.assertRaises(ValueError):
+                self.save(op, **payload)
+        self.assertEqual(self.view(), before)
+
+    def test_partial_receipt_retry_preserves_one_application_and_two_moves(self):
+        doc = self.item("Invoice", "120")
+        command = dict(op="post", request=uuid.uuid4().hex,
+                       version=self.view()["company"]["version"], kind="Receipt",
+                       bank=self.bank, contact=self.cust, day=self.today, amount="40",
+                       allocations=[dict(id=str(doc), amount="40")])
+        receipt = o.mutate(self.path, command)
+        self.assertEqual(o.mutate(self.path, command), receipt)
+        with self.assertRaisesRegex(ValueError, "already been used"):
+            o.mutate(self.path, dict(command, amount="50"))
+        saved = self.view()
+        self.assertEqual(self.balances(), {doc: 8000, receipt: 0})
+        self.assertEqual(saved["reports"]["pl"]["Income"], 12000)
+        self.assertEqual(saved["reports"]["cash"]["closing"], 4000)
+        self.assertEqual(saved["company"]["version"], command["version"] + 1)
+        with book.readonly(self.path) as db:
+            self.assertEqual(db.execute("SELECT * FROM applied").fetchall(),
+                             [(receipt, doc, 4000, self.today)])
+
     def test_split_receipts_and_advance(self):
         x = self.item("Invoice", "123.45")
         y = self.item("Invoice", "25")

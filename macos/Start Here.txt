@@ -1,4 +1,4 @@
-OwnBook for Mac   ·   0.1.4   ·   Local preview
+OwnBook for Mac   ·   0.1.6   ·   Local preview
 
 Use a Mac with an Apple M-series chip, macOS 15 or newer for built-in services, or macOS 14 with Docker Desktop. Allow 8 GB of free storage and an internet connection for the initial download of local services. A browser opens automatically. You do not need Python, Node or a developer account.
 
@@ -14,6 +14,8 @@ Use invented data only. The primary workspace signs in automatically and the loc
 The optional QuickBooks conversion add-on is excluded. Use file imports for testing. This preview does not include developer credentials, live integrations or any existing books. Optional PDF rendering needs Google Chrome.
 
 Keep both the Docker volumes and ~/Library/Application Support/OwnBook Mac. Do not reset Docker or move the data folder. The app is separate from the books. The local launch log is in this folder. Do not send books, passwords or API keys with feedback.
+
+You can choose Stop and quit during setup. Downloads can be retried. Active database setup must finish its current step before closing. Reopen OwnBook to continue.
 
 Keep the hidden ~/.colima folder if using built-in services. The local virtual machine can stay running after you quit for faster restarts. It remembers the first local engine it used.
 

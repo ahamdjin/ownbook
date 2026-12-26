@@ -17,6 +17,70 @@ from .test_manual_integrity import books
 
 
 class Evidence(TestCase):
+    def test_reopened_summary_excludes_stock_costs_and_discounts(self):
+        from .directory import verify_evidence
+
+        for proof in ({"inventory": {"sales": {"S1": {"amount": "50.00", "cost": "12.00"}}}},
+                      {"discountSales": {"S1": {"amount": "50.00", "cost": "0.00"}}}):
+            controls = {"qbo": {"roles": {}, **proof}, "movement": {},
+                        "documents": {"S1": {"amount": "50.00"}}}
+            item = {"description": "Document amount", "amount": "50.00"}
+            act = {"id": 1, "num": "S1", "contact": None, "ref": "101",
+                   "detail": {"sourceId": "S1", "items": [item]}}
+            state = {"acts": [act], "contacts": [], "accounts": [], "statements": [],
+                     "reports": {"cash": {"closing": 0}}}
+            rows = [(1, "S1", "2026-03-01", "Invoice", "101", "", "", "Revenue", 0, 6200)]
+            verify_evidence(state, controls, {}, rows)
+            item["amount"] = "62.00"
+            with self.assertRaisesRegex(ValueError, "Reopened document items differ"):
+                verify_evidence(state, controls, {}, rows)
+
+    def test_intuit_directory_gutter_and_terminal_timestamp(self):
+        from qbo_files.reader import classify
+        from .evidence import bind
+
+        stamp = "Friday, Dec 18, 2026 11:08:34 AM GMT-8"
+        for kind in ("Customer", "Vendor"):
+            title = kind + " Contact List"
+            rows = [["", kind, "Email"], ["", "North", "a@example.org"]]
+            def read(tail):
+                origin = {"layout": True}
+                table = rows + tail
+                actual, records = classify(title, table, origin=origin, audit=2)
+                self.assertEqual(actual, kind)
+                bind({}, {"evidenceVersion": 2, "realm": "123"}, title, table, origin, actual, records)
+                return records
+
+            self.assertEqual(len(read([[stamp, "", ""], ["", "", ""]])), 1)
+            self.assertEqual(len(read([["", stamp, ""]])), 2)
+            for tail in ([[stamp, "North", ""]], [["Unlabeled", "", ""]],
+                         [[stamp, "", ""], ["", "Another", ""]]):
+                with self.assertRaisesRegex(ValueError, "without a column header"):
+                    read(tail)
+        rows = [["Account Name", "Type"], ["Checking", "Bank"],
+                ["Friday, December 18, 2026 07:09 PM GMTZ", ""]]
+        self.assertEqual(len(classify("Account List", rows, origin={"layout": True}, audit=2)[1]), 1)
+
+    def test_intuit_month_range_and_nested_statement(self):
+        from .periods import compare, period
+
+        self.assertEqual(period("January - December 2026", False, "MDY"), ("2026-01-01", "2026-12-31"))
+        self.assertEqual(period("Jan – Feb 2024", False, "MDY"), ("2024-01-01", "2024-02-29"))
+        self.assertIsNone(period("Dec - Jan 2026", False, "MDY"))
+        self.assertIsNone(period("January - December 2026", True, "MDY"))
+        rows = [["January - December 2026", ""], ["", "Total"], ["Income", ""],
+                ["   Services", ""], ["      Labor", ""], ["         Repair", "50"],
+                ["Expenses", ""], ["   Repair", "185"], ["Net Income", "-135"]]
+        groups = {"_statements": [("Profit and Loss", "Profit and loss", rows)]}
+        roles = {"Services:Labor:Repair": "OPERATING_REVENUE", "Repair": "OPERATING_EXPENSE"}
+        postings = [("2026-01-01", "Services:Labor:Repair", -5000), ("2026-12-31", "Repair", 18500)]
+        def check():
+            return compare(groups, {"realm": "123", "evidenceVersion": 2}, roles, postings)
+        self.assertEqual(check()[0]["checked"], 3)
+        rows[5][1] = "185"
+        with self.assertRaisesRegex(ValueError, "Services:Labor:Repair"):
+            check()
+
     def test_cash_labels_in_context(self):
         from .evidence import accrual
 

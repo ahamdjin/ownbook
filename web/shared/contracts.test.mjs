@@ -183,7 +183,7 @@ test("only the referring parent can control a frame and unsubscribe detaches it"
   globalThis.document = { referrer: origin + "/accounting/bills" };
   const host = await load("../host.ts");
   assert.equal(host.surface, "panel");
-  const { workspaceUrl, initialPage, documentActions, customFieldKind, documentKindFor, prepareWorkspace, refreshWorkspaceDirectory } = await load("./workspace.ts");
+  const { workspaceUrl, initialPage, documentActions, customFieldKind, documentKindFor, prepareWorkspace, refreshWorkspaceDirectory, watchWorkspaceDirectory } = await load("./workspace.ts");
   await t.test("the picker refreshes across tabs without switching books or applying stale results", async () => {
     const directory = { books: [{ id: "current" }, { id: "other", name: "Imported" }] };
     const results = [];
@@ -205,6 +205,137 @@ test("only the referring parent can control a frame and unsubscribe detaches it"
     assert.deepEqual(results, [directory]);
     assert.match(errors[0], /workspace/i);
     assert.equal(errors[1], "offline");
+  });
+  await t.test("saving a book refreshes only that book's widgets and preserves other workspaces", async () => {
+    const { notifyBookUpdate, watchBookUpdates } = await load("./workspace.ts");
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const signal = key => window.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    const values = new Map();
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: { setItem(key, value) {
+        if (values.get(key) !== value) signal(key);
+        values.set(key, value);
+      } },
+    });
+    const updates = [];
+    const stopA = watchBookUpdates("a", true, () => updates.push("a"));
+    const stopB = watchBookUpdates("b", true, () => updates.push("b"));
+    const stopLocal = watchBookUpdates("a", false, () => updates.push("local"));
+    try {
+      notifyBookUpdate("b");
+      notifyBookUpdate("b");
+      signal("company");
+      notifyBookUpdate("a");
+      assert.deepEqual(updates, ["b", "b", "local", "a", "local"]);
+      stopB();
+      notifyBookUpdate("b");
+      assert.equal(updates.length, 5);
+      localStorage.setItem = () => { throw Error("storage disabled"); };
+      assert.doesNotThrow(() => notifyBookUpdate("a"));
+    } finally {
+      stopA();
+      stopB();
+      stopLocal();
+      if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+      else delete globalThis.localStorage;
+    }
+  });
+  await t.test("a picker tracks directory changes only while open, without sharing book IDs", async () => {
+    const writes = [];
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true, value: { setItem: (...args) => writes.push(args) },
+    });
+    let count = 0;
+    const stop = watchWorkspaceDirectory(() => ++count);
+    try {
+      const signal = key => window.dispatchEvent(Object.assign(new Event("storage"), {key}));
+      const prepare = (op, api) => prepareWorkspace({ op }, api, () => {});
+      await prepare("switch", assert.fail);
+      await assert.rejects(prepare("create", async () => { throw Error("busy"); }), /busy/);
+      assert.equal(writes.length, 0);
+      await prepare("create", async () => ({id: "private-book"}));
+      assert.equal(writes.length, 1);
+      const [[key, value]] = writes;
+      assert.notEqual(key, "company");
+      assert.ok(!value.includes("private-book"));
+      signal("company");
+      signal("ledger-updated");
+      assert.equal(count, 0);
+      signal(key);
+      window.dispatchEvent(new Event("focus"));
+      assert.equal(count, 2);
+      stop();
+      signal(key);
+      window.dispatchEvent(new Event("focus"));
+      assert.equal(count, 2);
+    } finally {
+      stop();
+      if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+      else delete globalThis.localStorage;
+    }
+  });
+  await t.test("retry opening a created book without creating or importing it twice", async () => {
+    const { openBoundWorkspace } = await load("./workspace.ts");
+    const requests = [];
+    const ticket = "a".repeat(64);
+    const tab = { workspaceTab: "b".repeat(32) };
+    const results = [{id: "new"}, new Error("Busy"), {}, {ticket}];
+    const api = async (path, body) => {
+      requests.push([path, body]);
+      const next = results.shift();
+      if (next instanceof Error) throw next;
+      return next;
+    };
+    const create = { op: "create", name: "Haven", source: "verified" };
+    const target = await prepareWorkspace(create, api, () => {});
+    await assert.rejects(openBoundWorkspace(target.id, tab, api), /Busy/);
+    const retry = await prepareWorkspace({ op: "switch", id: target.id }, api, () => {});
+    await assert.rejects(openBoundWorkspace(retry.id, tab, api), /open the workspace/);
+    const opened = openBoundWorkspace(retry.id, tab, api);
+    await Promise.resolve();
+    window.dispatchEvent(new Event("pagehide"));
+    await opened;
+    assert.deepEqual(requests, [["", create], ...Array(3).fill(["/new/open", tab])]);
+    assert.deepEqual(sent.pop(), [{type: "ledger:switch", ticket}, origin]);
+  });
+  await t.test("a ticket keeps the picker busy until navigation, with a retry if navigation stalls", async t => {
+    const { openBoundWorkspace } = await load("./workspace.ts");
+    t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+    let requests = 0;
+    const open = () => openBoundWorkspace("book", {}, async () => {
+      requests++;
+      return {ticket: "a".repeat(64)};
+    });
+    let done = false;
+    const moving = open().then(() => { done = true; });
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(done, false);
+    window.dispatchEvent(new Event("pagehide"));
+    await moving;
+    const stalled = open();
+    await Promise.resolve();
+    t.mock.timers.tick(60000);
+    await assert.rejects(stalled, /did not open/);
+    assert.equal(requests, 2);
+    assert.deepEqual(sent.splice(0), Array(2).fill([{type:"ledger:switch", ticket:"a".repeat(64)}, origin]));
+  });
+  await t.test("slow opening reports elapsed time and stops on failure", async (t) => {
+    const { openBoundWorkspace } = await load("./workspace.ts");
+    t.mock.timers.enable({ apis: ["Date", "setInterval"] });
+    const messages = [];
+    let fail;
+    const pending = openBoundWorkspace("book", {}, () => new Promise((_, reject) => {
+      fail = reject;
+    }), message => messages.push(message));
+    t.mock.timers.tick(10000);
+    assert.match(messages[0], /10s elapsed.*Keep this tab open/);
+    fail(new Error("Startup failed"));
+    await assert.rejects(pending, /Startup failed/);
+    t.mock.timers.tick(20000);
+    assert.equal(messages.length, 1);
   });
   await t.test("creation reports opening only after success and switching never creates a copy", async () => {
     const steps = [];
@@ -263,6 +394,48 @@ test("only the referring parent can control a frame and unsubscribe detaches it"
   assert.deepEqual(received, ["accepted"]);
   host.launch("Bill", "001");
   assert.deepEqual(sent, [[{ type: "ledger:document", intent: "Bill", record: "001" }, origin]]);
+  await t.test("returning home or selecting the current book needs no tab release", async () => {
+    const registry = JSON.parse(readFileSync(new URL("../../twenty/workspace.json", import.meta.url)));
+    const before = sent.length;
+    assert.deepEqual(await host.workspaceHandoff(registry.defaultHost), {});
+    assert.deepEqual(await host.workspaceHandoff(origin), {});
+    assert.equal(sent.length, before);
+  });
+  await t.test("only the current host can identify the tab leaving a workspace", async () => {
+    const handoff = host.workspaceHandoff();
+    assert.deepEqual(sent.at(-1), ["ledger:workspace-tab", origin]);
+    const message = workspaceTab => ({type: "ledger:workspace-tab", workspaceTab});
+    emit({}, origin, message("a".repeat(32)));
+    emit(window.parent, "http://localhost", message("b".repeat(32)));
+    emit(window.parent, origin, message("incomplete"));
+    emit(window.parent, origin, message("c".repeat(32)));
+    assert.deepEqual(await handoff, {workspaceTab: "c".repeat(32)});
+  });
+  await t.test("a picker opened during registration can finish without a second click", async t => {
+    t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+    const start = sent.length;
+    const handoff = host.workspaceHandoff();
+    emit(window.parent, origin, {type: "ledger:workspace-tab", workspaceTab: undefined});
+    t.mock.timers.tick(1600);
+    const requests = sent.slice(start);
+    assert.ok(requests.length > 1);
+    for (const request of requests)
+      assert.deepEqual(request, ["ledger:workspace-tab", origin]);
+    const workspaceTab = "d".repeat(32);
+    emit(window.parent, origin, {type: "ledger:workspace-tab", workspaceTab});
+    assert.deepEqual(await handoff, {workspaceTab});
+    t.mock.timers.tick(3000);
+    assert.equal(sent.length, start + requests.length);
+  });
+  await t.test("a disconnected picker times out and stops requesting a tab ID", async t => {
+    t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+    const failure = assert.rejects(host.workspaceHandoff(), /Workspace connection unavailable/);
+    t.mock.timers.tick(2000);
+    await failure;
+    const end = sent.length;
+    t.mock.timers.tick(3000);
+    assert.equal(sent.length, end);
+  });
 });
 
 test("transaction actions agree across bank, detail, payment and delivery", async () => {
@@ -405,6 +578,28 @@ test("restored document, line, journal and report fields share one lookup for fi
   assert.equal(JSON.stringify(doc), original);
 });
 
+test("imported detail resolves duplicate labels by field ID without changing print snapshots", async () => {
+  const { displayFields, exportFields } = await load("../settings/custom-fields/entries.ts");
+  const fields = {
+    a: { definition: "108", label: "Code", value: "000101", print: false },
+    b: { definition: "109", label: "Code", value: "0", print: false },
+    c: { definition: "108", label: "Code", value: "false", print: false },
+    d: { label: "Tag", value: "000047", print: true },
+  };
+  const definitions = ["Code", "Code (sales 2)", "Code (Vendor 2)", "Renamed tag"]
+    .map((label, i) => ({ label, id: "abcd"[i] }));
+  const doc = { detail: { custom: fields } };
+  const original = JSON.stringify(fields);
+  const csv = exportFields([doc], definitions);
+  const detail = displayFields(fields, definitions.toReversed());
+  assert.deepEqual(detail.slice(0, 3).map(f => f.label), csv.headers.slice(0, 3));
+  assert.deepEqual(detail.map(f => f.value), csv.values(doc));
+  assert.equal(detail[3].label, "Tag");
+  assert.deepEqual(displayFields(fields, definitions, true), [fields.d]);
+  assert.deepEqual(displayFields(fields), Object.values(fields));
+  assert.equal(JSON.stringify(fields), original);
+});
+
 test("payment labels follow the linked document after an edit or import", async () => {
   const { allocationNumber } = await load("../format.tsx");
   const documents = [
@@ -415,4 +610,73 @@ test("payment labels follow the linked document after an edit or import", async 
   const labels = documents.map(({ id, num }) => allocationNumber({ id, num }, documents));
   assert.deepEqual(labels, ["INV-00007", "BILL-00011", "R-042"]);
   assert.equal(allocationNumber({ id: 202, num: "legacy" }, documents), "legacy");
+});
+
+test("activity totals include only the selected originals and their settled offsets", async () => {
+  const { activityDeltas } = await load("../movement.ts");
+  const today = "2026-12-25";
+  for (const kind of ["Sale", "Expense", "Receipt", "Payment"]) {
+    const sign = ["Sale", "Receipt"].includes(kind) ? 1 : -1;
+    const sale = { id: 1, kind, day: today, cashDelta: 3500 * sign };
+    const reversed = { ...sale, id: 2, cashDelta: 2175 * sign, correction: "Reverse", offset: 3 };
+    const offset = { id: 3, original: 2, kind: "Journal", day: today, cashDelta: -2175 * sign };
+    const unrelated = { ...offset, original: 4, id: 5 };
+    const book = { today, accounts: [], acts: [offset, reversed, unrelated, sale] };
+    assert.deepEqual(activityDeltas(book, kind), [-2175 * sign, 2175 * sign, 3500 * sign]);
+    assert.deepEqual(activityDeltas(book, kind, [sale]), [3500 * sign]);
+    assert.deepEqual(activityDeltas(book, kind, [reversed]), [-2175 * sign, 2175 * sign]);
+    assert.deepEqual(activityDeltas(book, kind, []), []);
+    offset.day = "2026-12-26";
+    offset.lines = [];
+    assert.deepEqual(activityDeltas(book, kind, [reversed]), [2175 * sign]);
+    offset.day = today;
+    reversed.voided = offset.voided = true;
+    assert.deepEqual(activityDeltas(book, kind), [3500 * sign]);
+  }
+});
+
+test("contact groups and filters distinguish duplicate names and preserve linked roles", async () => {
+  const { reportContacts } = await load("../directory.ts");
+  const link = { crm_source: "companies", crm_id: "shared", name: "Red Elm" };
+  const { options, keyFor, labelFor } = reportContacts([
+    { id: 1, name: "Maple", kind: "Customer" },
+    { id: 2, name: "Maple", kind: "Vendor" },
+    { id: 3, ...link, kind: "Customer" },
+    { id: 4, ...link, kind: "Vendor" },
+    { id: 5, name: "Maple", kind: "Customer" },
+  ]);
+  assert.equal(options.length, 4);
+  assert.equal(new Set(options.map(o => o.name)).size, 4);
+  assert.equal(keyFor("3"), "companies:shared");
+  assert.equal(keyFor(4), keyFor(3));
+  assert.equal(keyFor("companies:shared"), keyFor(4));
+  assert.equal(labelFor(4), "Red Elm");
+  assert.equal(labelFor(2), "Maple · Vendor");
+  assert.notEqual(labelFor(1), labelFor(5));
+  assert.equal(labelFor(null), "No contact");
+});
+
+test("correction labels preserve face amounts while cash follows posting dates", async () => {
+  const { historyStatus } = await load("../format.tsx");
+  const { motion } = await load("../movement.ts");
+  const today = "2026-12-25";
+  const movement = motion([{id: 3, role: "BANK"}], today);
+  const original = {day: "2026-12-08", amount: 3000, lines: [{account: 3, value: -3000}]};
+  const reverse = {...original, correction: "Reverse"};
+  const offset = {day: "2026-12-19", original: 5, lines: [{account: 3, value: 3000}]};
+  for (const [row, label, delta] of [
+    [{...original, correction: "Void", voided: true}, "Voided", 0],
+    [reverse, "Reversed", -3000],
+    [offset, "Offset", 3000],
+    [{...offset, voided: true}, "Offset", 0],
+    [{...offset, day: "2027-01-01"}, "Offset", 0],
+    [{...original, paymentState: "Posted"}, "", -3000],
+  ]) {
+    assert.equal(historyStatus(row, today), label);
+    assert.equal(movement(row).delta, delta);
+  }
+  for (const state of ["Voided", "Reversed", "Offset", "Partial", "Open", "Paid"])
+    assert.equal(historyStatus({...reverse, paymentState: state}, today),
+      ["Partial", "Open", "Paid"].includes(state) ? "" : state);
+  assert.equal(reverse.amount, 3000);
 });

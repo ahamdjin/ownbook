@@ -5,6 +5,7 @@ import os
 import plistlib
 import shutil
 import subprocess
+from zipfile import ZipFile
 
 
 def sha(path):
@@ -14,6 +15,30 @@ def sha(path):
 
 def run(*args):
     subprocess.run(args, check=True, stdout=subprocess.DEVNULL)
+
+
+def check_distribution_modes(archive, executable):
+    with ZipFile(archive) as package:
+        package.getinfo(executable)
+        for item in package.infolist():
+            expected = 0o755 if item.is_dir() or item.filename == executable else 0o644
+            if (item.external_attr >> 16) & 0o7777 != expected:
+                raise ValueError(f"Invalid distribution permissions for {item.filename}")
+
+
+def package_distribution(folder, archive):
+    # The staging directory and local books stay private. Only the signed
+    # application and its Start Here document are meant for other Mac users.
+    executable = folder / "OwnBook.app/Contents/MacOS/OwnBook"
+    for path in (folder, *folder.rglob("*")):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise ValueError(f"Unexpected distribution entry {path.name}")
+        path.chmod(0o755 if path.is_dir() or path == executable else 0o644)
+    run("codesign", "--verify", "--strict", folder / "OwnBook.app")
+    run("ditto", "--norsrc", "-c", "-k", "--keepParent", folder, archive)
+    run("unzip", "-tq", archive)
+    check_distribution_modes(archive, executable.relative_to(folder.parent).as_posix())
+    archive.with_suffix(".zip.sha256").write_text(sha(archive) + "  " + archive.name + "\n")
 
 
 def bundle(stage):
@@ -65,8 +90,8 @@ def bundle(stage):
                 CFBundleIdentifier="local.ownbook.mac.preview",
                 CFBundleName="OwnBook",
                 CFBundleIconFile="AppIcon",
-                CFBundleShortVersionString="0.1.4",
-                CFBundleVersion="5",
+                CFBundleShortVersionString="0.1.6",
+                CFBundleVersion="7",
                 CFBundlePackageType="APPL",
                 LSMinimumSystemVersion="14.0",
                 NSHighResolutionCapable=True,
@@ -97,11 +122,6 @@ def bundle(stage):
     )
     (resources / "version").write_text(sha(tar))
     run("codesign", "--force", "--sign", "-", app)
-    run("codesign", "--verify", "--strict", app)
-    zipfile = stage / "OwnBook-0.1.4-macOS-arm64.zip"
-    run("ditto", "--norsrc", "-c", "-k", "--keepParent", folder, zipfile)
-    run("unzip", "-tq", zipfile)
-    zipfile.with_suffix(".zip.sha256").write_text(
-        sha(zipfile) + "  " + zipfile.name + "\n"
-    )
+    zipfile = stage / "OwnBook-0.1.6-macOS-arm64.zip"
+    package_distribution(folder, zipfile)
     print(zipfile, flush=True)

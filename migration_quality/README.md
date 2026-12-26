@@ -2,6 +2,17 @@
 
 These checks belong to the development checkout. They use generated USD books, temporary databases and local test servers. They do not monitor or import a customer's books.
 
+## Posting parity
+
+[The shared scenario](test_posting_parity.py) creates one service invoice and one partial receipt. It compares local commands to restored QuickBooks and Xero files, checks both allocation endpoints, retries the receipt and compares the native view payloads and reports. Its expected amounts are fixed independently of either importer. Run it with the development environment from the repository root.
+
+```sh
+OWNBOOK_ENGINE=sqlite .venv/bin/python -B -m unittest migration_quality.test_posting_parity
+.venv/bin/python -B benchmarks/isolated_tryton.py -m unittest migration_quality.test_posting_parity tryton_engine.test_commit
+```
+
+Discovery includes the first check. The daily PostgreSQL task includes the second when the test tools are installed. See [book ownership and recovery](../ARCHITECTURE.md).
+
 ## Shared dependencies
 
 The change detector watches the first-party host, desktop packaging, workspace registry, UI sources, shared theme and engine policy. It skips installed dependencies, generated SDK state, build outputs and local data. The regression suite includes [desktop assembly checks](../desktop/README.md). Discovery runs [workspace contract checks](../test_shared_workspace.py) with the migration tests. The browser module tests require Node and the web build dependencies. They also run during every web build. Full Chrome checks use a separate [sample workspace](../benchmarks/README.md).

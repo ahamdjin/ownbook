@@ -1,4 +1,5 @@
 """Exercise the packaged launch script with a private HOME and simulated Docker outage."""
+import os
 import socket
 import subprocess
 import sys
@@ -75,6 +76,35 @@ esac
     assert "ERROR Download failed" in result.stdout and result.stdout.count("ERROR ") == 1
     assert "Unpacking OwnBook" not in result.stdout
     print("PASS running Desktop reused after offline failure")
+    # Use the same stdin pipe as Swift. Only the throwaway Docker client
+    # sleeps. All three callers must notice one Stop and reap their clients.
+    stub.write_text("""#!/bin/bash
+case "$*" in
+  *'image inspect'*) exit 1;;
+  *'pull '*) touch "$HOME/active.$$"; exec sleep 30;;
+  *) exit 0;;
+esac
+""")
+    with subprocess.Popen(
+        ["/bin/bash", launch], env={"HOME": str(home), "TMPDIR": "/tmp"},
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+    ) as process:
+        for _ in range(160):
+            active = list(home.glob("active.*"))
+            if len(active) == 3 or process.poll() is not None:
+                break
+            time.sleep(0.05)
+        started = time.monotonic()
+        stdout, _ = process.communicate("stop\n", timeout=8)
+        assert len(active) == 3 and process.returncode == 0, stdout
+        assert "Ready" not in stdout and "ERROR " not in stdout
+        for pid in active:
+            try:
+                os.kill(int(pid.suffix[1:]), 0)
+            except ProcessLookupError:
+                continue
+            raise AssertionError("Unreaped download client")
+        print(f"PASS Stop reaped three downloads in {time.monotonic()-started:.2f}s")
     server.close()
     desktop.rename(home / "unavailable")
     stub.write_text("#!/bin/bash\nexit 1\n")

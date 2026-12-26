@@ -105,6 +105,89 @@ class MigrationTools(unittest.TestCase):
         self.assertEqual(reopened["sourceForms"][1]["availableLines"][0]["remaining"],"3")
         self.assertTrue(reopened["sourceForms"][1]["parts"][-1]["corrected"])
 
+    def test_full_source_terms_and_legacy_draft_guard(self):
+        for key in (1, 2):
+            with self.subTest(form=key):
+                draft = write(self.path, "draft", fromSourceForm=key)
+                with o.transaction(self.path, True) as (conn, _):
+                    # Reproduce a saved full draft from before quantity tracking.
+                    conn.exec_driver_sql("DELETE FROM form_batches WHERE form=?", (key,))
+                state = o.snapshot(self.path)
+                payload = next(r["payload"] for r in state["drafts"] if r["id"] == draft)
+                line = payload["items"][0]
+                changes = [dict(items=[dict(line, **change)]) for change in (
+                    dict(qty="5"), dict(qty="3"), dict(rate="11"), dict(product="Other"), dict(taxable=True)
+                )]
+                changes += [dict(taxRate="8"), dict(currency="CAD")]
+                if key == 1:
+                    changes.append(dict(invoice=dict(payload["invoice"], discount="10")))
+                else:
+                    changes.append(dict(items=[dict(line, amount="50.00")]))
+                for edit in changes:
+                    for op in ("draft", "post"):
+                        with self.subTest(edit=edit, op=op), self.assertRaises(ValueError):
+                            write(self.path, op, draft=draft, **(payload | edit))
+                unchanged = o.snapshot(self.path)
+                self.assertEqual(state["drafts"], unchanged["drafts"])
+                self.assertEqual(state["acts"], unchanged["acts"])
+                saved = write(self.path, "draft", draft=draft, **(payload | {"description": "Checked"}))
+                posted = write(self.path, "post", draft=saved, **payload)
+                self.assertEqual(o.snapshot(self.path)["sourceForms"][key-1]["activity"], posted)
+                with self.assertRaises(ValueError):
+                    write(self.path, "draft", fromSourceForm=key)
+
+    def test_legacy_full_void_releases_once_and_keeps_history(self):
+        for key in (1, 2):
+            draft = write(self.path, "draft", fromSourceForm=key)
+            payload = next(r["payload"] for r in o.snapshot(self.path)["drafts"] if r["id"] == draft)
+            posted = write(self.path, "post", draft=draft, **payload)
+            with o.transaction(self.path, True) as (conn, _):
+                conn.exec_driver_sql("DELETE FROM form_batches WHERE form=?", (key,))
+            write(self.path, "correct", id=posted, mode="Void", reason="Needs correction")
+            form = o.snapshot(self.path)["sourceForms"][key-1]
+            self.assertIsNone(form["activity"])
+            self.assertEqual(form["availableLines"][0]["remaining"], "4")
+            draft = write(self.path, "draft", fromSourceForm=key)
+            with self.assertRaises(ValueError):
+                write(self.path, "draft", fromSourceForm=key)
+            replacement = write(self.path, "post", draft=draft, **payload)
+            parts = o.snapshot(self.path)["sourceForms"][key-1]["parts"]
+            self.assertEqual([(p["activity"], p["corrected"]) for p in parts],
+                             [(posted, True), (replacement, False)])
+
+    def test_full_invoice_with_fractional_cent_extension(self):
+        with o.transaction(self.path, True) as (conn, _):
+            template = json.loads(conn.exec_driver_sql("SELECT template FROM source_forms WHERE id=1").scalar())
+            template["items"][0].update(qty="0.3335", amount="3.34")
+            conn.exec_driver_sql("UPDATE source_forms SET template=? WHERE id=1", (json.dumps(template),))
+        with self.assertRaises(ValueError):
+            write(self.path, "draft", fromSourceForm=1, quantities=["0.1"])
+        draft = write(self.path, "draft", fromSourceForm=1)
+        payload = next(r["payload"] for r in o.snapshot(self.path)["drafts"] if r["id"] == draft)
+        posted = write(self.path, "post", draft=draft, **payload)
+        self.assertEqual(next(a["total"] for a in o.snapshot(self.path)["acts"] if a["id"] == posted), 334)
+
+    def test_count_rejects_warehouse_aliases_without_writing(self):
+        before = o.snapshot(self.path)
+        for alias in ("Front  Bay", "  FRONT\tbay ", "front\u00a0bay", "Front\nBay"):
+            with self.subTest(alias=alias), self.assertRaisesRegex(ValueError, "once"):
+                write(self.path, "stockCount", item="A", locations=[
+                    dict(warehouse="Front Bay", quantity="1"),
+                    dict(warehouse=alias, quantity="2"),
+                ])
+        after = o.snapshot(self.path)
+        self.assertEqual(before["stockCounts"], after["stockCounts"])
+        self.assertEqual(before["company"]["version"], after["company"]["version"])
+        # A new physical count is a new observation even for the same warehouse.
+        for quantity in ("1", "2"):
+            write(self.path, "stockCount", item="A", locations=[
+                dict(warehouse="Front Bay", quantity=quantity),
+                dict(warehouse="Front Bay 2", quantity="1"),
+            ])
+        final = o.snapshot(self.path)
+        self.assertEqual([c["difference"] for c in final["stockCounts"]], ["0", "-1"])
+        self.assertEqual(final["acts"], before["acts"])
+
     def test_warehouse_count_is_audit_only(self):
         before=o.snapshot(self.path)
         rows=[dict(warehouse="Front",quantity="2"),dict(warehouse="Store",quantity="0.50")]

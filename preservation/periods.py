@@ -1,12 +1,13 @@
 """Reconcile named statement rows against dated postings, without creating postings."""
 import calendar
 import re
+from bisect import bisect_left
 from collections import Counter
 from datetime import datetime
 
 from migration import require
 from .reference_fields import version
-from preservation.reader import amount, report_title
+from preservation.reader import amount, original, report_title
 from qbo_migration import dollars, token
 
 REVENUE = {"OPERATING_REVENUE", "NON_OPERATING_REVENUE"}
@@ -60,6 +61,14 @@ def period(label, balance, order):
             right = left.split()[0] + " " + right
         if not re.search(r"\d{4}", left) and re.search(r"\d{4}$", right):
             left += " " + right[-4:]
+        # QuickBooks labels a full-month P&L range "January - December 2026".
+        # A missing first year means the same year, never an inferred rollover.
+        if not balance and all(re.fullmatch(r"[A-Za-z]+ \d{4}", side) for side in (left, right)):
+            first = period(left, False, order)
+            last = period(right, False, order)
+            if first and last and first[0] <= last[1]:
+                return first[0], last[1]
+            return None
         a, b = parse_date(left, order), parse_date(right, order)
         if a and b and a <= b:
             return a, b
@@ -102,6 +111,39 @@ SHORT_PERIOD = re.compile(
     "|".join(calendar.month_name[1:] + calendar.month_abbr[1:]) +
     r")[\s./-]+\d{1,2}|Q[1-4])$", re.I,
 )
+
+
+def statement_accounts(rows, names, *, nested):
+    """Resolve Intuit's indented labels against the chart, independent of amounts."""
+    parents = []
+    # A report may include group headings without a posting account at
+    # that level. Carry only paths that exist in the chart hierarchy.
+    chart = sorted(names) if nested else []
+    for index, row in enumerate(rows):
+        if not row or not row[0]:
+            continue
+        label = row[0].strip()
+        name = names.get(label.casefold())
+        if nested:
+            source = original(row[0])
+            depth = len(source) - len(source.lstrip())
+            while parents and parents[-1][0] >= depth:
+                parents.pop()
+            path = label.casefold()
+            if parents:
+                qualified = parents[-1][1] + ":" + path
+                name = names.get(qualified, name)
+                prefix = qualified + ":"
+                pos = bisect_left(chart, prefix)
+                if pos < len(chart) and chart[pos].startswith(prefix):
+                    path = qualified
+            parents.append((depth, path))
+            # A section heading may repeat the first child account's name.
+            if not any(row[1:]) and index + 1 < len(rows) and rows[index + 1]:
+                child = original(rows[index + 1][0])
+                if len(child) - len(child.lstrip()) > depth:
+                    continue
+        yield row, label, name
 
 
 def compare(groups, meta, roles, postings):
@@ -171,6 +213,7 @@ def compare(groups, meta, roles, postings):
         require(strict or not any("cash basis" in " ".join(r).casefold() for r in rows),
                 title + " needs accrual basis.")
         require(len(cols) <= 120, title + " has too many periods. Split the report by year.")
+        accounts = list(statement_accounts(rows[header+1:], names, nested=bool(meta.get("realm") and strict)))
         for j, (start, end) in cols.items():
             totals = Counter()
             for (date, account), value in by_day.items():
@@ -198,11 +241,7 @@ def compare(groups, meta, roles, postings):
                                    grossprofit=revenue-cost, totalcostofgoodssold=cost,
                                    netoperatingincome=revenue-cost-expenses)
             seen = set()
-            for row in rows[header + 1:]:
-                if not row or not row[0]:
-                    continue
-                raw = row[0].strip()
-                name = names.get(raw.casefold())
+            for row, raw, name in accounts:
                 value = row[j] if j < len(row) else ""
                 if not name and value and token(raw) in summary:
                     expected, actual = amount(value), summary[token(raw)]

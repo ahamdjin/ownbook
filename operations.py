@@ -28,6 +28,9 @@ import book
 import workflows as w
 from migration import calendar_day as day, cents, require
 from preservation.fields import line_values
+from relationships import (
+    WORKING_PAYMENT, WORKING_TARGET as TARGET, local_id, save_applications,
+)
 
 PA = book.accounting()
 from python_accounting.models import Assignment
@@ -75,7 +78,6 @@ CONTROL = {
     "Bill": "PAYABLE",
     "Payment": "PAYABLE",
 }
-TARGET = {"Receipt": "Invoice", "Payment": "Bill"}
 APPLICATIONS = TARGET | credit_groups.CREDIT_TARGET
 PARTY = {
     "Invoice": "Customer",
@@ -239,7 +241,8 @@ def resolve_party(conn, p, party):
         "Choose a current OwnBook record",
     )
     if p["op"] == "linkParty":
-        target = next((c for c in contact_list(conn) if c["id"] == p["id"]), None)
+        key = local_id(p.get("id"))
+        target = next((c for c in contact_list(conn) if c["id"] == key), None)
         require(target and not target.get("crm_id"), "Choose an unlinked book record")
         link_party(conn, target["id"], target["kind"], party["source"], party["uid"])
         return dict(p, contact=target["id"])
@@ -306,9 +309,9 @@ def account(conn, s, p):
         "Account already exists",
     )
     if s is None:
-        return te.account(conn, name, role, int(p["id"]) if p.get("id") else None)
+        return te.account(conn, name, role, local_id(p["id"]) if p.get("id") else None)
     if p.get("id"):
-        a = s.get(PA.Account, int(p["id"]))
+        a = s.get(PA.Account, local_id(p["id"]))
         require(
             a and a.account_type.name == role, "Cannot change a posted account type"
         )
@@ -331,11 +334,12 @@ def account(conn, s, p):
     return a.id
 
 
-def initialize(folder, name, sample=False, source=None, *, verification=None, preview=False):
+def initialize(folder, name, sample=False, source=None, *, verification=None,
+               preview=False, workspace_id: uuid.UUID | None = None):
     """For an import, rebuild a verified book in staging. Never edit the archive."""
     name = text(name)
     folder.mkdir(parents=True, exist_ok=True)
-    key = uuid.uuid4().hex
+    key = (workspace_id or uuid.uuid4()).hex
     native = te.uses_native_writer(folder)
     if native and not preview:
         te.cluster.require_book_space(folder)
@@ -440,6 +444,7 @@ def import_products(conn, products, record, stock_ids=(), fields=None, *, revise
 
 def seed_import(conn, s, controls, rows, originals, db_source):
     from import_review import copy_documents, original_lines
+    from qbo_inventory import sale_proof, sale_summary
     from source_categories import transaction_categories
     from qbo_migration import ROLES, TXNS
 
@@ -571,9 +576,7 @@ def seed_import(conn, s, controls, rows, originals, db_source):
         person = None
         kind = "Imported"
         if d:
-            kind = {"Payment": "Receipt", "BillPayment": "Payment"}.get(
-                d["kind"], d["kind"]
-            )
+            kind = WORKING_PAYMENT.get(d["kind"], d["kind"])
             code = (
                 PARTY.get(kind, "Customer" if kind == "CreditMemo" else "Vendor"),
                 d["party_id"],
@@ -640,12 +643,10 @@ def seed_import(conn, s, controls, rows, originals, db_source):
             detail["deposit"] = qbo_deposits.local(deposit, account_ids)
             detail["items"] = []
             detail["sourceLines"] = raw.get("Line", [])
-        proof = inventory.get("sales", {}).get(uid) or controls.get("qbo", {}).get("discountSales", {}).get(uid)
+        proof = sale_proof(controls, uid)
         if proof:
             # Never include the COGS pair in customer-facing fallback lines.
-            detail["items"] = [
-                dict(description="Document amount", amount=proof["amount"])
-            ]
+            detail["items"] = sale_summary(proof)
             detail["inventorySale" if cents(proof["cost"]) else "discountSale"] = {
                 **({"discounts": [[account_ids[name], amount] for name, amount in proof["discounts"]]}
                    if proof.get("discounts") else {}),
@@ -745,15 +746,11 @@ def seed_import(conn, s, controls, rows, originals, db_source):
         chart(conn),
     )
     for key, d in docs.items():
-        for link in d.get("applied", []):
-            conn.exec_driver_sql(
-                "INSERT INTO applied VALUES(?,?,?,?)",
-                (
-                    activities[key],
-                    activities[link["target"]],
-                    cents(link["amount"]),
-                    items[key][0][2],
-                ),
+        if links := d.get("applied"):
+            save_applications(
+                conn, activities[key],
+                [(activities[link["target"]], cents(link["amount"])) for link in links],
+                items[key][0][2],
             )
     for role in (
         "BANK",
@@ -931,11 +928,17 @@ def register(conn):
 
 def apply(conn, s, payment, allocations, when):
     acts = {a["id"]: a for a in register(conn)}
+    payment = local_id(payment)
+    require(payment in acts, "Choose an existing payment")
     pay = acts[payment]
     require(pay["kind"] in APPLICATIONS and pay["day"] <= when, "Check payment date")
-    require(allocations, "Select an outstanding document")
+    require(isinstance(allocations, list) and allocations, "Select an outstanding document")
+    targets = []
     for link in allocations:
-        doc = acts[int(link["id"])]
+        require(isinstance(link, dict) and "amount" in link, "Check payment allocation")
+        target = local_id(link.get("id"))
+        require(target in acts, "Choose an existing document")
+        doc = acts[target]
         require(
             not doc["detail"].get("foreignTotal")
             or pay["detail"].get("fxDocument") == doc["id"],
@@ -971,9 +974,8 @@ def apply(conn, s, payment, allocations, when):
                 )
             )
             s.commit()
-        conn.exec_driver_sql(
-            "INSERT INTO applied VALUES(?,?,?,?)", (payment, doc["id"], amount, when)
-        )
+        targets.append((target, amount))
+    save_applications(conn, payment, targets, when)
     return payment
 
 
@@ -984,7 +986,7 @@ def post(conn, s, p, *, internal=None, replaces=None):
     dt = datetime.combine(when, datetime.min.time()).replace(hour=12)
     ref = text(p.get("ref", ""), 150, True)
     notes = text(p.get("description", ""), 500, True) or kind
-    person = int(p["contact"]) if p.get("contact") else None
+    person = local_id(p["contact"]) if p.get("contact") else None
     if kind in PARTY or person:
         who = one(conn, "SELECT * FROM contacts WHERE id=?", person)
         require(
@@ -1078,7 +1080,7 @@ def post(conn, s, p, *, internal=None, replaces=None):
             )
             main = candidates[0]
         else:
-            main = valid(int(p["bank"]), {"BANK"})
+            main = valid(local_id(p["bank"]), {"BANK"})
         permitted = (
             {"BANK"}
             if kind in TARGET
@@ -1095,7 +1097,7 @@ def post(conn, s, p, *, internal=None, replaces=None):
         rows = []
         for n, item in enumerate(entries):
             acc = valid(
-                int(item["account"]),
+                local_id(item["account"]),
                 set(book.ROOTS)
                 if internal is not None or kind != "Journal"
                 else set(book.ROOTS) - {"RECEIVABLE", "PAYABLE"},
@@ -1143,7 +1145,7 @@ def post(conn, s, p, *, internal=None, replaces=None):
             ]
         require(0 < len(lines) <= 100, "Provide 1 to 100 items")
         for line in lines:
-            acc = valid(int(line["account"]), permitted)
+            acc = valid(local_id(line["account"]), permitted)
             amount = money(line["amount"])
             item = PA.LineItem(
                 entity_id=s.entity.id,
@@ -1278,7 +1280,7 @@ def run(conn, s, i):
 
 
 def reconcile(conn, p):
-    bank = int(p["bank"])
+    bank = local_id(p["bank"])
     require(chart(conn)[bank]["role"] == "BANK", "Select a bank account")
     end = day(p["day"])
     closing = money(p["closing"], False)
@@ -1295,7 +1297,7 @@ def reconcile(conn, p):
         for a in register(conn)
         if a["day"] <= end and bank not in a["cleared"] and not a.get("voided")
     }
-    ids = p["selected"]
+    ids = [local_id(value) for value in p["selected"]]
     require(
         len(ids) == len(set(ids))
         and all(i in eligible and eligible[i][1] for i in ids),
@@ -1363,11 +1365,12 @@ def dispatch(conn, s, p):
         conn.exec_driver_sql("UPDATE company SET name=?", (name,))
         return name
     if op == "editDocument":
-        require(not any(x["activity"] == int(p["id"]) for rows in fulfillment.batches(conn).values()
+        prior_id = local_id(p.get("id"))
+        require(not any(x["activity"] == prior_id for rows in fulfillment.batches(conn).values()
                         for x in rows), "Order portions cannot be replaced. Use a correction instead.")
         # Offset and replace inside mutate's outer transaction. The original
         # stays auditable even when its reference or customer changes.
-        prior = one(conn, "SELECT kind FROM activity WHERE id=?", int(p["id"]))
+        prior = one(conn, "SELECT kind FROM activity WHERE id=?", prior_id)
         require(
             prior["kind"] in ("Invoice", "Bill") and prior["kind"] == p["kind"],
             "Select the same invoice or bill to edit",
@@ -1376,12 +1379,12 @@ def dispatch(conn, s, p):
             not p.get("frequency") and not p.get("draft"),
             "Edit one posted document at a time",
         )
-        w.correct(conn, s, dict(id=int(p["id"]), mode="Void", reason="Document edited"))
-        return post(conn, s, p, replaces=int(p["id"]))
+        w.correct(conn, s, dict(id=prior_id, mode="Void", reason="Document edited"))
+        return post(conn, s, p, replaces=prior_id)
     if op == "reconcile":
         return reconcile(conn, p)
     if op == "apply":
-        return apply(conn, s, int(p["id"]), p["allocations"], date.today().isoformat())
+        return apply(conn, s, p.get("id"), p["allocations"], date.today().isoformat())
     if op == "run":
         return run(conn, s, p["id"])
     if op == "toggle":
@@ -1482,7 +1485,7 @@ def mutate(path, p, *, party=None, deal=None):
                 require(
                     not p.get("frequency"), "A linked deal can only be invoiced once"
                 )
-                skip = int(p["id"]) if p["op"] == "editDocument" else None
+                skip = local_id(p["id"]) if p["op"] == "editDocument" else None
                 require(
                     not any(
                         a["id"] != skip
@@ -1843,6 +1846,14 @@ def snapshot(path, start=None, end=None):
         bank_ids = {i for i, account in accounts.items() if account["role"] == "BANK"}
         for act in acts:
             act["kind"] = imported_activity_kind(act, accounts)
+            # Keep the face amount for allocation and verification. Imported
+            # refunds and stock changes carry direction outside the generic kind.
+            if act["imported"]:
+                movement = act["detail"].get("inventoryMovement")
+                if movement:
+                    act["displayTotal"] = cents(movement["change"])
+                elif act["detail"].get("sourceEntity") == "RefundReceipt":
+                    act["displayTotal"] = -abs(act["total"])
             act.update(documentNumber=document_number(act), paymentState=entry_status(act, today),
                        correctionBlock=correction_block(act),
                        cashDelta=bank_delta(act, bank_ids, today),

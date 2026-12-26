@@ -8,6 +8,7 @@ import logging
 import json
 from uuid import UUID
 import subprocess
+from collections import Counter
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from urllib.parse import urlencode
@@ -17,7 +18,34 @@ from twenty.launch import ORIGIN, sign_in_url
 from twenty.workspace_config import TWENTY_PORT
 
 active = ContextVar("business", default=None)
-lock = threading.Lock()
+lock = threading.RLock()
+HANDOFF_SECONDS = 45
+BUSY_TAB = (
+    "A workspace is open in another tab. Save your work there, then switch that tab "
+    "to the main workspace or close it. Try again here."
+)
+
+
+class WorkspaceUnavailable(ValueError):
+    """A known constraint with a safe, actionable message for the picker."""
+
+
+def _start_workspace(business):
+    try:
+        business.start()
+    except subprocess.TimeoutExpired as exc:
+        raise WorkspaceUnavailable(
+            "The workspace did not finish starting. Check local services and try opening it again."
+        ) from exc
+    except subprocess.CalledProcessError as exc:
+        if "all predefined address pools have been fully subnetted" in (exc.stderr or ""):
+            raise WorkspaceUnavailable(
+                "Docker has no free network for this workspace. "
+                "Check Docker’s network address pools before trying again."
+            ) from exc
+        raise WorkspaceUnavailable(
+            "The workspace services could not start. Check the local server log and try again."
+        ) from exc
 
 
 @contextmanager
@@ -85,10 +113,13 @@ class Registry:
         self.data = folder.parent
         self.folder = folder
         self.tickets = {}
-        self._prepared_key = None
+        self._arrivals = {}
         self._activity = threading.Lock()
-        self._saves = 0
-        self._switching = False
+        self._saves = Counter()
+        self._switching = 0
+        self._destination = None
+        self._departing = None
+        self._tabs = {}
         if not enabled:
             return
         marker = self.data / "primary-book"
@@ -109,39 +140,81 @@ class Registry:
         return lookup(key, self.data) if self.enabled else None
 
     @contextmanager
-    def saving(self):
+    def saving(self, key=None):
         """Keep the workspace available through commit and native projection."""
-        if not self.enabled:
+        # The primary is never suspended. A switch to the saving book
+        # also keeps its server. Creation and unscoped writes must still
+        # exclude each other even though both use None.
+        if not self.enabled or key == self.primary:
             yield
             return
         with self._activity:
-            if self._switching:
+            if self._switching and (key is None or key != self._destination):
                 raise ValueError("A workspace is opening. Wait for it to finish, then save again.")
-            self._saves += 1
+            self._saves[key] += 1
         try:
             yield
         finally:
             with self._activity:
-                self._saves -= 1
+                self._saves[key] -= 1
+                if not self._saves[key]:
+                    del self._saves[key]
 
     @contextmanager
-    def switching(self):
-        # Do not queue a delayed switch behind a write. The user may have
-        # resumed editing by then. Hold the mutex only for admission.
-        if not self.enabled:
-            yield
-            return
+    def tab(self, origin, arrival=None):
+        """One connection per secondary host document, regardless of widget count."""
+        token = secrets.token_hex(16)
         with self._activity:
-            if self._saves:
-                raise ValueError("A book is saving. Wait for the save to finish, then try again.")
-            if self._switching:
-                raise ValueError("A workspace is already opening. Please wait.")
-            self._switching = True
+            # A reload in an unrelated tab must not claim a pending switch.
+            if self._arrivals.get(arrival, (0, None))[1] == origin:
+                del self._arrivals[arrival]
+            self._tabs[token] = origin
         try:
-            yield
+            yield token
         finally:
             with self._activity:
-                self._switching = False
+                self._tabs.pop(token, None)
+
+    @contextmanager
+    def switching(self, *, target=None, tab=None):
+        # Main workspace login never changes server capacity. Other opens
+        # may share a destination, but only one can change services at a time.
+        if not self.enabled or target == self.primary:
+            yield
+            return
+        destination = self.origin(target) if target is not None else None
+        with self._activity:
+            if self._switching and (target is None or target != self._destination):
+                raise ValueError("A workspace is already opening. Wait for it to finish, then try again.")
+            if any(target is None or key != target for key in self._saves):
+                raise ValueError("A book is saving. Wait for the save to finish, then try again.")
+            if any(t != tab and origin != destination for t, origin in self._tabs.items()):
+                raise WorkspaceUnavailable(BUSY_TAB)
+            # The previous open can have returned a ticket while its browser
+            # is still navigating. Do not suspend that server in the gap.
+            now = time.monotonic()
+            if any(expiry > now and origin and origin != destination
+                   for expiry, _, origin in self.tickets.values()) or any(
+                expiry > now and origin != destination
+                for expiry, origin in self._arrivals.values()
+            ):
+                raise WorkspaceUnavailable(
+                    "Another tab is opening a workspace. Wait for it to finish, then try again."
+                )
+            self._switching += 1
+            self._destination = target
+        try:
+            with lock:
+                self._departing = tab
+                try:
+                    yield
+                finally:
+                    self._departing = None
+        finally:
+            with self._activity:
+                self._switching -= 1
+                if not self._switching:
+                    self._destination = None
 
     def origin(self, key):
         b = self.business(key)
@@ -163,20 +236,27 @@ class Registry:
     def pause_others(self, b):
         # Only manage instances we provisioned. Never stop the original workspace.
         for file in (self.data / "businesses").glob("*/port"):
-            if b and file.parent == b.root:
+            # Business resolves its path. Compare the immutable ID so an alias
+            # such as /var versus /private/var never stops the target itself.
+            if b and file.parent.name == b.root.name:
                 continue
             other = Business(file.parent)
             if other.compose("ps", "-q").strip():
+                # A new host may have connected during book creation or compose ps.
+                with self._activity:
+                    if any(t != self._departing and origin == other.origin
+                           for t, origin in self._tabs.items()):
+                        raise WorkspaceUnavailable(BUSY_TAB)
                 other.compose("stop", "--timeout", "25")
 
-    def provision(self, key, name):
+    def provision(self, key, name, *, before_ready=None):
         with lock:
-            self._prepared_key = None
             b = Business.new(self.data / "businesses" / key)
+            initializing_book = False
             try:
                 self.pause_others(b)
                 with setup_capacity():
-                    b.start()
+                    _start_workspace(b)
                     b.onboard(name)
                     b.profile()
                     b.archive_examples()
@@ -189,11 +269,17 @@ class Registry:
                     templates(b.query)
                     b.routes()
                     b.finish_setup(publish=True)
+                if before_ready is not None:
+                    initializing_book = True
+                    before_ready(b)
+                    initializing_book = False
                 private(b.root / "ready", key)
-                self._prepared_key = key
             except Exception as exc:
                 with suppress(Exception):
                     b.compose("stop", "--timeout", "15")
+                if initializing_book or isinstance(exc, WorkspaceUnavailable):
+                    # Keep import validation and known workspace recovery steps.
+                    raise
                 logging.warning(
                     "Workspace %s setup failed (%s)", key, type(exc).__name__
                 )
@@ -202,63 +288,78 @@ class Registry:
                 ) from exc
             return b
 
-    def open(self, key, refresh=None):
+    def open(self, key, refresh=None, *, tab=None):
         if not self.enabled:
             raise ValueError("Local OwnBook is not configured")
-        with self.switching(), lock:
+        if key == self.primary:
+            if self.business(key) is not None:
+                raise ValueError("Workspace identity mismatch")
+            destination = (
+                sign_in_url()
+                if (self.data / "twenty-auto-open").is_file()
+                else ORIGIN + "/accounting/overview"
+            )
+            return self._ticket(destination)
+
+        with self.switching(target=key, tab=tab):
             b = self.business(key)
-            prepared = self._prepared_key == key
-            if b:
-                self._prepared_key = None
-                self.pause_others(b)
-                # A second tab can open the same freshly created workspace.
-                # Starting a different secondary invalidates this shortcut.
-                # The accounting process can restart while native tabs remain
-                # open. A normal compose up may recreate their healthy server.
-                if prepared or b.compose("ps", "--status", "running", "-q", "server").strip():
-                    b.finish_setup(publish=False)
-                    self._prepared_key = key
-                else:
-                    b.start()
-                    b.verify()
-                if refresh:
-                    refresh()
-                destination = b.origin + "/accounting/overview"
-                if (self.data / "twenty-auto-open").is_file():
-                    destination = (
-                        b.origin
-                        + "/verify?"
-                        + urlencode(
-                            dict(
-                                loginToken=b.login(),
-                                # Twenty's internal router needs its native path on the login redirect.
-                                returnToPath="/object/dashboard/"
-                                + str(
-                                    UUID(
-                                        json.loads(
-                                            (
-                                                b.root / "accounting-home.json"
-                                            ).read_text()
-                                        )["id"]
-                                    )
-                                ),
-                            )
+            if b is None:
+                raise ValueError("Workspace identity mismatch")
+            self.pause_others(b)
+            # A provisioned server can stop while this process stays alive.
+            # Only a running server needs the non-disruptive handoff. A
+            # stopped server must receive the final route map on startup.
+            if b.compose("ps", "--status", "running", "-q", "server").strip():
+                b.finish_setup(publish=False)
+            else:
+                _start_workspace(b)
+                b.verify()
+                b.refresh_new_routes(publish=False)
+            if refresh:
+                refresh()
+            destination = b.origin + "/accounting/overview"
+            if (self.data / "twenty-auto-open").is_file():
+                destination = (
+                    b.origin
+                    + "/verify?"
+                    + urlencode(
+                        dict(
+                            loginToken=b.login(),
+                            # Twenty's internal router needs its native path on the login redirect.
+                            returnToPath="/object/dashboard/"
+                            + str(
+                                UUID(
+                                    json.loads(
+                                        (
+                                            b.root / "accounting-home.json"
+                                        ).read_text()
+                                    )["id"]
+                                )
+                            ),
                         )
                     )
-            else:
-                # The primary is already running. No capacity is needed and
-                # the secondary may still serve editors in other tabs.
-                destination = (
-                    sign_in_url()
-                    if (self.data / "twenty-auto-open").is_file()
-                    else ORIGIN + "/accounting/overview"
                 )
+            return self._ticket(destination, b.origin)
+
+    def _ticket(self, destination, origin=None):
+        with self._activity:
             now = time.monotonic()
             self.tickets = {k: v for k, v in self.tickets.items() if v[0] > now}
+            self._arrivals = {k: v for k, v in self._arrivals.items() if v[0] > now}
             token = secrets.token_hex(32)
-            self.tickets[token] = (now + 45, destination)
+            self.tickets[token] = (now + HANDOFF_SECONDS, destination, origin)
             return token
 
     def redeem(self, ticket):
-        expiry, url = self.tickets.pop(ticket, (0, None))
-        return url if expiry > time.monotonic() else None
+        with self._activity:
+            now = time.monotonic()
+            expiry, url, origin = self.tickets.pop(ticket, (0, None, None))
+            if url is None or expiry <= now:
+                return None
+            if origin is None:
+                return url
+            # Correlate only this navigation. Never reuse the login or switch
+            # ticket as a tab identifier. Abandoned navigations expire.
+            arrival = secrets.token_hex(16)
+            self._arrivals[arrival] = (now + HANDOFF_SECONDS, origin)
+            return url + "#ownbook-arrival=" + arrival

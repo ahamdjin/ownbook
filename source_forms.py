@@ -322,8 +322,10 @@ def snapshot(conn):
     for key, body, template, draft, act in conn.exec_driver_sql(
         "SELECT id,body,template,draft,activity FROM source_forms ORDER BY id"
     ):
-        row = dict(json.loads(body), id=key, draft=draft, activity=act)
         parts = grouped.get(key, [])
+        if act and fulfillment.released(parts, act):
+            act = None
+        row = dict(json.loads(body), id=key, draft=draft, activity=act)
         if parts:
             row["parts"] = parts
         if template and not act and not draft:
@@ -339,7 +341,8 @@ def start(conn, key, quantities=None):
     ).first()
     require(row and row[0], "This form is available for review only")
     require(
-        not row[1] and not row[2], "Open the document already created for this form"
+        not row[1] and (not row[2] or fulfillment.recover(conn, key, row[2])),
+        "Open the document already created for this form"
     )
     today = date.today()
     draft = json.loads(row[0])

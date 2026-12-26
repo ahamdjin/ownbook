@@ -134,7 +134,7 @@ class SafetyTests(unittest.TestCase):
         from unittest.mock import patch
         import ledger_views
 
-        rows = [dict(id=str(i)) for i in range(120)]
+        rows = [dict(id=str(i)) for i in range(2 * ledger_views.CREATE_BATCH_SIZE + 20)]
         sent = []
 
         def batch(method, url, group):
@@ -150,6 +150,6 @@ class SafetyTests(unittest.TestCase):
             patch.object(ledger_views, "existing", return_value={"0": rows[0]}),
             patch.object(ledger_views, "request", side_effect=batch) as call,
         ):
-            self.assertEqual(ledger_views.sync(Path("test.sqlite")), 119)
+            self.assertEqual(ledger_views.sync(Path("test.sqlite")), len(rows) - 1)
             self.assertEqual(call.call_count, 3)
             self.assertEqual(sent, rows[1:])

@@ -56,6 +56,20 @@ class TestReports(unittest.TestCase):
             closing(archive.connect(self.root / "ledger.sqlite"))
         )
 
+    def test_manual_credits_do_not_require_api_collections(self):
+        from import_review import review
+        from preservation.test_migration_checks import credit
+
+        for vendor in (False, True):
+            with self.subTest(vendor=vendor):
+                key, _ = save(self.db, credit(vendor=vendor))
+                receipt = review(self.db, key)["receipt"]
+                self.assertEqual(receipt["fileReview"]["allocations"]["credits"], 1)
+                categories = {row["name"]: row for row in receipt["coverage"]}
+                self.assertNotIn("CreditNotes", categories)
+                self.assertTrue(all(row["state"] == "saved" for row in categories.values()))
+                self.assertTrue({"Invoices", "Journals"}.issubset(categories))
+
     def test_roundtrip(self):
         p = example()
         files = p.pop("files")

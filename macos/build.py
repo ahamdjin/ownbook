@@ -48,40 +48,7 @@ node = Path(shutil.which("node")).resolve()
 copy(node, "python/bin/node")
 copy(node.parents[1] / "LICENSE", "notices/Node-LICENSE")
 copy("twenty/node_modules")
-copy("web/node_modules/playwright-core")
-pins = dict(
-    line.split()
-    for name in ("benchmarks/engines.lock", "upstream.lock")
-    for line in Path(name).read_text().splitlines()
-)
-manifest = {}
-for repo, parts in {
-    "dlt-quickbooks": ["sources", "LICENSE"],
-    "xerotrust": ["src", "LICENSE.txt"],
-    "python-accounting": ["python_accounting", "config.toml", "LICENSE"],
-    "beancount": ["COPYING", "CREDITS", "beancount", "meson.build"],
-}.items():
-    folder = "upstream/" + repo
-    git = ["git", "-C", folder]
-    if subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip() != pins[
-        folder
-    ] or subprocess.check_output(git + ["status", "--porcelain"]):
-        raise ValueError("Review pinned upstream " + repo)
-    for part in parts:
-        copy(Path(folder) / part)
-    paths = [tree / folder]
-    if repo == "beancount":
-        paths.append(tree / "python" / lib / "beancount")
-    manifest[folder] = [
-        pins[folder],
-        {
-            str(f.relative_to(tree)): digest(f)
-            for d in paths
-            for f in d.rglob("*")
-            if f.is_file()
-        },
-    ]
-(tree / "sources.json").write_text(json.dumps(manifest))
+stage_dependencies(tree, python_lib=tree / "python" / lib)
 from relocate import relocate
 from verify_stage import verify_stage
 
@@ -89,6 +56,23 @@ relocate(tree, base)
 from runtime_tools import stage_tools
 stage_tools(tree)
 verify_stage(tree)
+
+# Tryton runs in a fresh interpreter for every accounting write. Ship
+# validated bytecode for its dependencies, never a developer's __pycache__.
+# Relative filenames keep build paths out of tracebacks and the archive.
+import py_compile
+
+for package in ("trytond", "proteus", "sql", "psycopg", "psycopg_pool", "werkzeug", "genshi"):
+    for source in (tree / "engine" / lib / package).rglob("*.py"):
+        relative = source.relative_to(tree)
+        if "tests" in relative.parts:
+            continue
+        py_compile.compile(
+            str(source),
+            dfile=str(relative),
+            invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH,
+            doraise=True,
+        )
 if "--stage" in sys.argv:
     sys.exit()
 from bundle import bundle

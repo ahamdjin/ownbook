@@ -44,3 +44,36 @@ export function parties(book: Row, role?: string): Row[] {
       .map((c: Row) => ({ ...c, name: c.name + " · Book only" })),
   );
 }
+
+// Reports combine roles only for an explicit directory link. A saved view may
+// still reference the numeric book contact from before it was linked.
+export function reportContacts(contacts: Row[]) {
+  const keys = new Map<string, string>();
+  const unique = new Map<string, Row>();
+  for (const c of contacts) {
+    const key = c.crm_id ? c.crm_source + ":" + c.crm_id : String(c.id);
+    keys.set(String(c.id), key);
+    unique.set(key, c);
+  }
+  const counts = new Map<string, number>();
+  const roles = new Map<string, number>();
+  for (const c of unique.values()) {
+    counts.set(c.name, (counts.get(c.name) ?? 0) + 1);
+    const label = c.name + " · " + c.kind;
+    roles.set(label, (roles.get(label) ?? 0) + 1);
+  }
+  const labels = new Map<string, string>();
+  const options = Array.from(unique, ([id, c]) => {
+    let name = c.name;
+    if (counts.get(name) > 1 || name === "No contact") {
+      name += " · " + c.kind;
+      if (roles.get(name) > 1) name += " #" + c.id;
+    }
+    labels.set(id, name);
+    return { id, name };
+  });
+  const keyFor = (id: string | number) => keys.get(String(id)) ?? String(id);
+  const labelFor = (id: string | number, fallback = "No contact") =>
+    labels.get(keyFor(id)) ?? fallback;
+  return { options, keyFor, labelFor };
+}

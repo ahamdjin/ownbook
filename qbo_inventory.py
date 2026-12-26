@@ -18,6 +18,16 @@ TYPES = {
 SALES = {"Invoice", "CreditMemo", "SalesReceipt", "RefundReceipt"}
 
 
+def sale_proof(controls, uid):
+    qbo = controls.get("qbo", {})
+    return qbo.get("inventory", {}).get("sales", {}).get(uid) or qbo.get("discountSales", {}).get(uid)
+
+
+def sale_summary(proof):
+    """Ledger legs include stock costs or discounts, not customer line items."""
+    return [dict(description="Document amount", amount=proof["amount"])]
+
+
 def money(value):
     return format(Decimal(value).scaleb(-2), ".2f")
 

@@ -55,7 +55,7 @@ export function ActivityHeader({ book, summary }: { book: R; summary: R }) {
           </Action>
         </div>
       </div>
-      <Metrics scope={summary} rows={activityMetrics(summary, kind)} />
+      <Metrics scope={summary} rows={activityMetrics(summary, kind, book)} />
     </Toolbar>
   );
 }

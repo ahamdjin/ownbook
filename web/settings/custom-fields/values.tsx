@@ -2,14 +2,15 @@ import { Action, Picker, TextField } from "../../ui";
 import { useEffect, useRef, useState } from "react";
 import { partyFor } from "../../movement";
 import { parties } from "../../directory";
+import { displayFields } from "./entries";
 import "./style.css";
 export { FieldManager } from ".";
 
 type Row = Record<string, any>;
 export { entriesFor, exportFields, rawFields, searchFields } from "./entries";
 
-export function FieldValues({ fields = {}, paper = false }: any) {
-  const values = Object.values<Row>(fields).filter((f) => !paper || f.print);
+export function FieldValues({ fields = {}, paper = false, definitions }: any) {
+  const values = displayFields(fields, definitions, paper);
   if (!values.length) return null;
   return (
     <div className={"cf-values" + (paper ? " cf-paper" : "")}>

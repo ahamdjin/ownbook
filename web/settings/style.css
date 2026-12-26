@@ -41,6 +41,7 @@ html.ledger-preferences main.book-prefs {
 }
 .book-prefs .pref-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 6px;
 }

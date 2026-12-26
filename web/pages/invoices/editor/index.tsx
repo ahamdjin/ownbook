@@ -1005,7 +1005,7 @@ export function InvoiceEditor({
                       {p.unit} · {p.rate}
                     </small>
                   </span>
-                  {p.custom && <FieldValues fields={p.custom} />}
+                  {p.custom && <FieldValues fields={p.custom} definitions={b.customFields} />}
                   <Action
                     aria-label={"Edit " + p.name}
                     onClick={() => openPanel({ ...p, type: "product" })}

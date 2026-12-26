@@ -24,6 +24,7 @@ LEDGER_ACCOUNTING_ROUTES="$LEDGER_ACCOUNTING_ROUTES
  icon.rel = 'icon';
  icon.type = 'image/svg+xml';
  icon.href = 'data:image/svg+xml;base64,$logo';
+ document.documentElement.style.setProperty('--ownbook-eyes', 'url(' + icon.href + ')');
  const syncIcon = () => {
    const last = Array.from(document.head.querySelectorAll('link[rel=icon]')).pop();
    if (last !== icon && (location.pathname.startsWith('/accounting/') || !last?.href.startsWith('data:image/png'))) document.head.append(icon);

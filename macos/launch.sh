@@ -2,6 +2,8 @@
 # Launch only the designated local Docker context. Do not inherit API credentials.
 set -eu
 umask 077
+# Reserve the command pipe for the launcher, including during first setup.
+exec 3<&0 </dev/null
 resources="$(cd "$(dirname "$0")" && pwd)"
 base="$HOME/Library/Application Support/OwnBook Mac"
 legacy="$HOME/Library/Application Support/LedgerArchive Mac"
@@ -83,7 +85,13 @@ case "$context" in
       /usr/bin/open "$desktop" || fail 'Open Docker Desktop and retry.'
       for _ in {1..60}; do
         if ready "$socket"; then break; fi
-        sleep 2
+        if [[ "${1:-}" == --check ]]; then
+          sleep 2
+        elif IFS= read -r -t 2 command <&3; then
+          if [[ "$command" == stop ]]; then exit 0; fi
+        elif [[ "$?" == 1 ]]; then
+          exit 0
+        fi
       done
     fi ;;
   colima-ownbook-mac|colima-ledgerarchive-mac)
@@ -98,7 +106,14 @@ case "$context" in
       else
         status 'Starting your local environment…'
       fi
-      colima start "$profile" --activate=false --mount none --cpu 3 --memory 5 --disk 12 --vm-type vz --runtime docker >&2 || fail 'Could not start the local environment. Check your connection and free space, then retry.'
+      if "$root/python/bin/python3.13" -IB "$root/startup_control.py" "${1:-launch}" \
+        colima start "$profile" --activate=false --mount none --cpu 3 --memory 5 --disk 12 --vm-type vz --runtime docker <&3 3<&- >&2; then
+        :
+      else
+        code=$?
+        if [[ "$code" == 125 ]]; then exit 0; fi
+        fail 'Could not start the local environment. Check your connection and free space, then retry.'
+      fi
     fi ;;
   *) fail 'Unknown saved environment. Restore the original OwnBook configuration.' ;;
 esac
@@ -116,4 +131,4 @@ if [[ ! -f "$marker" ]]; then
 fi
 cd "$root"
 export PATH="$root/python/bin:$PATH"
-exec /usr/bin/env -i DOCKER_CONFIG="$DOCKER_CONFIG" HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 NO_PROXY=localhost,127.0.0.1 LA_PREFIX="$prefix" LA_DOCKER_CONTEXT="$context" "$root/python/bin/python3.13" -Bu first_run.py "$@"
+exec /usr/bin/env -i DOCKER_CONFIG="$DOCKER_CONFIG" HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 NO_PROXY=localhost,127.0.0.1 LA_PREFIX="$prefix" LA_DOCKER_CONTEXT="$context" "$root/python/bin/python3.13" -Bu first_run.py "$@" <&3 3<&-

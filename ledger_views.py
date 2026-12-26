@@ -1,6 +1,7 @@
 """Rebuild the local Twenty read models from committed accounting data only."""
 
 import http.client
+import crm
 import workspace
 import json
 import threading
@@ -14,9 +15,19 @@ from twenty.records import FIELDS, project_lists, signed_amount
 KEY = Path(__file__).resolve().parent / "data/twenty-ledger.key"
 LOCK = threading.Lock()
 
+# Top-level queries support 200 rows. Import and immediate tab opens
+# share the workspace key's 100 requests/minute, including directory reads.
+READ_PAGE_SIZE = 200
+CREATE_BATCH_SIZE = 100
+
+
+class NativeTransportError(ConnectionError):
+    """A local view request was interrupted, possibly after the server wrote it."""
+
 
 def request(method, path, data=None):
-    port,key_file=workspace.target(KEY)
+    port, key_file = workspace.target(KEY)
+    token = key_file.read_text().strip()
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
     try:
         conn.request(
@@ -24,7 +35,7 @@ def request(method, path, data=None):
             "/" + path,
             json.dumps(data) if data is not None else None,
             {
-                "Authorization": "Bearer " + key_file.read_text().strip(),
+                "Authorization": "Bearer " + token,
                 "Content-Type": "application/json",
             },
         )
@@ -36,6 +47,8 @@ def request(method, path, data=None):
                 + str(result.get("messages", result.get("errors", [])))[:210]
             )
         return result["data"]
+    except (OSError, http.client.IncompleteRead) as error:
+        raise NativeTransportError("Local view connection interrupted") from error
     finally:
         conn.close()
 
@@ -88,7 +101,7 @@ def project(book_key, b):
                 entryKind=a["kind"],
                 entryDay=a["day"],
                 dueDay=a["due"] or None,
-                amount=money(signed_amount(a["kind"], a["total"])),
+                amount=money(signed_amount(a["kind"], a.get("displayTotal", a["total"]))),
                 balance=money(signed_amount(a["kind"], a["balance"]))
                 if a["kind"] in ("Invoice", "Bill") or a["balance"]
                 else None,
@@ -126,6 +139,18 @@ def transaction_collection():
     return "transactions"
 
 
+CURRENCY_FIELDS = ("amount", "balance", "basis", "gain", "moneyIn", "moneyOut", "spent", "received")
+
+
+def update_fields(previous, current):
+    """Clear both parts of a native money field. A bare null leaves its old amount intact."""
+    changes = {key: value for key, value in current.items() if previous.get(key) != value}
+    for key in CURRENCY_FIELDS:
+        if key in changes and changes[key] is None:
+            changes[key] = {"amountMicros": None, "currencyCode": None}
+    return changes
+
+
 def existing(kind, *, legacy_bank=False, legacy_schedule=False):
     fields = "id name bookName balance {amountMicros currencyCode} "
     fields += (
@@ -144,7 +169,7 @@ def existing(kind, *, legacy_bank=False, legacy_schedule=False):
     query = (
         "query ($after:String){"
         + kind
-        + "(first:60, after:$after){edges{node{"
+        + f"(first:{READ_PAGE_SIZE}, after:$after)" + "{edges{node{"
         + fields
         + "}}pageInfo{hasNextPage endCursor}}}"
     )
@@ -158,7 +183,7 @@ def existing(kind, *, legacy_bank=False, legacy_schedule=False):
         cursor = workspace.next_cursor(page, seen)
         for e in page["edges"]:
             row = e["node"]
-            for k in ("amount", "balance", "basis", "gain", "moneyIn", "moneyOut", "spent", "received"):
+            for k in CURRENCY_FIELDS:
                 if k not in row:
                     continue
                 if (row[k] or {}).get("amountMicros") is None:
@@ -173,54 +198,75 @@ def existing(kind, *, legacy_bank=False, legacy_schedule=False):
             return rows
 
 
+def _publish_collection(kind, rows):
+    """Yield acknowledged writes so an interrupted batch keeps its count."""
+    try:
+        old = existing(kind)
+    except ValueError as error:
+        # An older offline workspace can still publish its original fields.
+        # Never fall back on transport, permission or other data errors.
+        if kind == "ledgerSchedules" and 'Cannot query field "amount"' in str(error):
+            old = existing(kind, legacy_schedule=True)
+            rows = [{k: v for k, v in row.items() if k != "amount"} for row in rows]
+        elif kind in ("ledgerBankLines", "ledgerReconciliationLines") and re.search(
+            r'Cannot query field "bankDescription"', str(error)
+        ):
+            old = existing(kind, legacy_bank=True)
+            rows = [row.copy() for row in rows]
+            for row in rows:
+                row["partyName"] = row["partyName"] or row["bankDescription"]
+                for column in ("bankDescription","spent","received","category"):
+                    row.pop(column)
+        else:
+            raise
+    # Use Twenty's native batch endpoint on initial import. On retry
+    # deterministic IDs exclude any batches already committed.
+    missing = [row for row in rows if row["id"] not in old]
+    for start in range(0, len(missing), CREATE_BATCH_SIZE):
+        chunk = missing[start:start + CREATE_BATCH_SIZE]
+        if len(chunk) == 1:
+            request("POST", "rest/" + kind, chunk[0])
+        else:
+            result = request("POST", "rest/batch/" + kind + "?fields=id", chunk)
+            created = result["create" + kind[0].upper() + kind[1:]]
+            if {x["id"] for x in created} != {x["id"] for x in chunk}:
+                raise ValueError("Incomplete batch returned by OwnBook")
+        yield len(chunk)
+    for row in rows:
+        ident = row["id"]
+        if ident in old:
+            diff = update_fields(old[ident], row)
+            if diff:
+                request("PATCH", "rest/" + kind + "/" + ident, diff)
+                yield 1
+
+
 def sync(path):
     with LOCK:
-        records = project(path.stem, snapshot(path))
+        book = snapshot(path)
+        # Resolve linked roles exactly as the detail and report views do. Only
+        # the transient snapshot changes. Keep original document names on disk.
+        if any(contact.get("crm_id") for contact in book.get("contacts", ())):
+            crm.attach_directory(book, crm.directory())
+        records = project(path.stem, book)
         changed = 0
+        retried = False
         for kind, rows in records.items():
             if not rows:
                 continue
             if kind == "transactions":
                 kind = transaction_collection()
-            try:
-                old = existing(kind)
-            except ValueError as error:
-                # An older offline workspace can still publish its original fields.
-                # Never fall back on transport, permission or other data errors.
-                if kind == "ledgerSchedules" and 'Cannot query field "amount"' in str(error):
-                    old = existing(kind, legacy_schedule=True)
-                    for row in rows:
-                        row.pop("amount")
-                elif kind in ("ledgerBankLines", "ledgerReconciliationLines") and re.search(
-                    r'Cannot query field "bankDescription"', str(error)
-                ):
-                    old = existing(kind, legacy_bank=True)
-                    for row in rows:
-                        row["partyName"] = row["partyName"] or row["bankDescription"]
-                        for column in ("bankDescription","spent","received","category"):
-                            row.pop(column)
-                else:
-                    raise
-            # Use Twenty's native batch endpoint on initial import. On retry
-            # deterministic IDs exclude any batches already committed.
-            missing = [row for row in rows if row["id"] not in old]
-            for start in range(0, len(missing), 50):
-                chunk = missing[start:start+50]
-                if len(chunk) == 1:
-                    request("POST", "rest/" + kind, chunk[0])
-                else:
-                    result = request("POST", "rest/batch/" + kind + "?fields=id", chunk)
-                    created = result["create" + kind[0].upper() + kind[1:]]
-                    if {x["id"] for x in created} != {x["id"] for x in chunk}:
-                        raise ValueError("Incomplete batch returned by OwnBook")
-                changed += len(chunk)
-            for row in rows:
-                ident = row["id"]
-                if ident in old:
-                    diff = {k: v for k, v in row.items() if old[ident].get(k) != v}
-                    if diff:
-                        request("PATCH", "rest/" + kind + "/" + ident, diff)
-                        changed += 1
+            while True:
+                try:
+                    for count in _publish_collection(kind, rows):
+                        changed += count
+                    break
+                except NativeTransportError:
+                    if retried:
+                        raise
+                    # A lost response can hide a committed POST. Re-read this
+                    # collection before sending only missing IDs and changes.
+                    retried = True
         # Publish history before enabling review tasks. If initial sync was
         # interrupted, the next successful refresh finishes this one-time step.
         business = workspace.active.get()

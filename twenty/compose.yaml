@@ -7,6 +7,9 @@ x-app: &app
     - files:/app/packages/twenty-server/.local-storage
   environment: &env
     NODE_PORT: 3000
+    # Two workspaces share one 5 GiB VM. All four Node processes otherwise
+    # size their heaps against the entire VM, including during worker startup.
+    NODE_OPTIONS: "--max-old-space-size=768 --max-semi-space-size=8"
     PG_DATABASE_URL: postgres://postgres:${PG_PASSWORD:?}@db:5432/default
     SERVER_URL: http://127.0.0.1:${LEDGER_PORT:-8325}
     REDIS_URL: redis://redis:6379
@@ -25,6 +28,9 @@ services:
     <<: *app
     environment:
       <<: *env
+      # Reuse V8 bytecode across the migration, cron and server processes.
+      # Container-local only. No shared volumes or cached workspace data.
+      NODE_COMPILE_CACHE: /tmp/ownbook-node-compile
       BOOK_PAGES: "${BOOK_PAGES:?Run through twenty/compose}"
       BOOK_NAVIGATION: "${BOOK_NAVIGATION:?Run through twenty/compose}"
       BOOK_PAGE: "${BOOK_PAGE:?Run through twenty/compose}"
@@ -66,7 +72,10 @@ services:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
     healthcheck:
+      # Probe frequently through cold startup, then return to the normal cadence.
       test: curl --fail http://localhost:3000/healthz
+      start_period: 75s
+      start_interval: 1s
       interval: 5s
       timeout: 5s
       retries: 45
@@ -89,6 +98,8 @@ services:
       POSTGRES_DB: default
     healthcheck:
       test: pg_isready -U postgres -h localhost -d default
+      start_period: 30s
+      start_interval: 1s
       interval: 5s
       timeout: 5s
       retries: 15
@@ -98,6 +109,8 @@ services:
     command: ["--maxmemory-policy", "noeviction"]
     healthcheck:
       test: ["CMD","redis-cli","ping"]
+      start_period: 30s
+      start_interval: 1s
       interval: 5s
       timeout: 5s
       retries: 15
