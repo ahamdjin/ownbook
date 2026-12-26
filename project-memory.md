@@ -25,3 +25,7 @@ OwnBook is the chosen product name. Use the [approved brand palette](brand/READM
 Apply fixes across all affected OwnBook pages. Trace the issue to shared code, reuse Twenty controls, and add regression coverage for the shared behavior and the affected workflows. Check [accounting interactions](benchmarks/check_accounting_interactions.mjs) and [list layouts](benchmarks/check_ownbook_layout.mjs) when changing accounting views.
 
 Manual import regression checks are documented in [migration_quality](migration_quality/README.md). The local per-user LaunchAgent checks for source changes and runs fresh paired fixtures daily. Keep source receipts reproducible, test both providers after changes, and replay outstanding failures. Existing captures and packaged installers are separate from new file imports in the development checkout.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -31,3 +31,7 @@ Restore a OwnBook ZIP and its capture ID in **Import data**. For a USD XeroTrust
 ```
 
 When XeroTrust splits journals or bank transactions by date, each period keeps its own file and contributes to one category count. **Check source ID** marks incomplete references. An option name or account code alone stays separate from confirmed ID matches. Check the organisation name, account codes including leading zeros, tracking category names, options, tax rates and archived statuses. A missing file may reflect a list with no rows or an unavailable export. Confirm this in the source organisation. The connector does not include attachment files or financial reports. Use **Restore a backup ZIP** with a OwnBook ZIP and its original capture ID to recover it locally.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

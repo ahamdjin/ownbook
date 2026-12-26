@@ -36,6 +36,9 @@ try {
           .map((a) => a.finished.catch(() => {})),
       ),
     );
+  for (const label of ["OwnBook docs", "Report a problem"]) {
+    await p.getByRole("menu").first().getByText(label, { exact: true }).waitFor();
+  }
   await shot("quick");
   await p.keyboard.press("Escape");
   await btn("Command Menu").click();

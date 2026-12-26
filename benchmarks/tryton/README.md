@@ -57,3 +57,7 @@ sh db.sh stop
 ```
 
 The dedicated PostgreSQL 16 container uses the local colima-ledgerarchive context, the cached postgres:16-alpine image and loopback port 15487. Stopping retains the volume. The existing sample databases already include the follow-up. A rerun checks both historical dates and the current state. No persistent Tryton web service is required. Generated ODTs are in ../work/tryton under the backend and phase name.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

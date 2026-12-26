@@ -9,3 +9,7 @@ This unsigned preview is an online bootstrapper for Windows 11 x64. It opens the
 - From the project root, run `.venv/bin/python -B windows/build.py` with the Go toolchain at output/windows/go and the web dependencies installed. The [shared desktop builder](../desktop/README.md) prepares a fresh application tree and checks the pinned sources. Windows uses separate Linux dependency locks and excludes Mac binaries, credentials and local data. It checks PE headers and embedded bytes without running the application.
 
 Windows credential storage for Gmail and Stripe, the Mac Keychain sandbox connection and local Chrome PDF integration are outside this preview. Use file imports. Before distribution, validate fresh setup, port forwarding, repeat launch, import reconciliation, shutdown and upgrade on Windows, then review notices and sign the executable.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Windows setup](https://ownbook1.vercel.app/docs/getting-started/windows) · [Report a problem](https://ownbook1.vercel.app/#report)

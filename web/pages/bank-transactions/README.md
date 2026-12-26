@@ -13,3 +13,7 @@ Register displays bank activity through today for the selected account. Future t
 [Selection actions](selection.tsx) use the native row UUID for each transaction and account pair. Selection exports require every selected row to resolve in this book. A single eligible row can open the existing correction dialog. Voiding offsets the source entry and keeps both records. Never delete a generated bank row to change a posted balance.
 
 Bank activity defaults to Date, Bank description, Spent, Received, From/To, Category and Status. Account, running balance, signed amount and document remain in Options. This is a posted register. Statement import still handles review and matching separately.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Bank register](https://ownbook1.vercel.app/docs/user-guide/register) · [Report a problem](https://ownbook1.vercel.app/#report)

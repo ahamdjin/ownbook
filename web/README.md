@@ -19,3 +19,7 @@ Use Twenty UI buttons, groups, inputs, tabs, chips and dropdowns. Avoid overridi
 Builds require the pinned Twenty source at upstream/twenty. [Transaction controls](pages/sales-and-expenses/view/README.md) import the Settings options component and search utility directly. The TypeScript aliases and build-time NODE_PATH resolve their dependencies from this project. Verify both imports after upgrading Twenty.
 
 [OwnBook theme](../brand/twenty-theme.css) maps shared colors and styles native solid accent buttons for the host and accounting frames. Use Action with the primary class for a solid accent button. Keep business document colors independent.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

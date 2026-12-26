@@ -136,3 +136,7 @@ Open **Invoices → Custom fields → New field**. The same manager is available
 - Choose a supported People, Companies or Opportunities field as the source. **Fill from Twenty** copies values into empty fields on a linked transaction. Supported source types are text, number, date, boolean, select and rating. An opportunity is linked through Invoice from opportunity. Verify values before posting. The copy stays local and never updates Twenty or changes automatically.
 - New working books created from verified QuickBooks captures read top-level CustomField values on imported transactions, participating accounts and the customers and vendors linked to supported documents. Imported values begin as internal text with their QuickBooks definition IDs retained where supplied. The original files stay unchanged. Unused lists, line-level fields, missing API data and older working books are outside this mapping. Tests use simulated QuickBooks responses.
 - Run `.venv/bin/python -B -m unittest tests.test_custom_fields` and `.venv/bin/python -B benchmarks/check_fields.py` after building the web app. The browser check uses the local demo Twenty directory and a disposable book. Set FIELD_ARTIFACTS to an absolute output folder to keep screenshots, a test CSV and a rendered invoice.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Workspaces](https://ownbook1.vercel.app/docs/getting-started/workspaces) · [Report a problem](https://ownbook1.vercel.app/#report)

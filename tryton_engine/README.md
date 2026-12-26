@@ -65,3 +65,7 @@ To repeat the core checks, use a fresh evidence directory. Use the [disposable P
 .venv/bin/python -B benchmarks/isolated_tryton.py -m unittest tryton_engine.test_commit tests.test_operations.Workflows.test_qbo_to_live_receipt_and_supplier_payment
 OWNBOOK_ENGINE=tryton .venv/bin/python -B benchmarks/check_qbo_workflow.py --evidence output/playwright/tryton-replay
 ```
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

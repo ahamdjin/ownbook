@@ -19,3 +19,7 @@ Recurring shows the face amount of one occurrence. The book snapshot calculates 
 The shared display formatter in [document-tools.js](../../document-tools.js) marks outgoing bills, payments, purchases and expenses with a red minus. Mixed lists use the record ID to look up the type even when its column is hidden. Imported currency symbols stay in place. Account and bank balances keep their original signs. The formatting does not change CSV data or the ledger.
 
 Payments received, Sales receipts, Expenses and Bill payments show Status beside the historical amount. The [preset installer](../../column_defaults.py) checks the original transaction type filter before changing any of these columns. It appends Status only when absent on a recognized factory layout. An existing hidden Status stays hidden. The [list scope](../../../web/pages/list-tools/scope.ts) supplies correction labels by record ID, so the [display adapter](../../document-tools.js) can label an original amount even when Status is hidden. Net cash and open balances come from the book independently.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Developer guide](https://ownbook1.vercel.app/docs/developers/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

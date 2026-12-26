@@ -4,7 +4,9 @@ labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: Keep examples fictional. Do not share private records or credentials.
+      value: |
+        For private feedback, use the [OwnBook form](https://ownbook1.vercel.app/#report).
+        Keep examples fictional. Do not share private records or credentials.
   - type: dropdown
     id: area
     attributes:

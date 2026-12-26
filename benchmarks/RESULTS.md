@@ -49,3 +49,7 @@ Django Ledger used the default compatibility mode, which emits a deprecation war
 All suites finished without unexpected failures after supplying Django's development dependencies and an isolated GnuPG executable for Beancount. Beancount also reported 34 passing subtests. The existing connector import checks passed. The Windows Desktop binary was outside this test.
 
 [Run instructions](README.md) · [Git revisions](results/sources.txt) · [Test summaries](results/tests.txt) · [Interruption](results/interruption.json) · [Invoice and duplicate logs](results/)
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

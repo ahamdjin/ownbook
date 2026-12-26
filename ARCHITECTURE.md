@@ -86,3 +86,7 @@ Pinned submodules are connected through [the capture bridge](CONNECTORS.md). The
 The first write to a pre-extension working book adds the workflow tables inside the same outer transaction. Reading alone does not upgrade the file. A preview is read-only and a bank import revalidates rows in the write transaction. Each bank file selection records identifiers and linked activity. The retry log holds a digest of the upload instead of the source file. QBO archives follow their independent preservation rules.
 
 The legacy adapter uses adjusting periods for older dates. The Tryton adapter creates fiscal years and standard periods as needed. Original transaction numbers and amounts survive corrections. Reversals carry their own dates and references. Additional checks compare the managed loan and asset accounts to repayment schedules and weighted cost records. The UI posts against the same application API and never edits the SQLite file directly.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Developer guide](https://ownbook1.vercel.app/docs/developers/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

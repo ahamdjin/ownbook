@@ -5,3 +5,7 @@
 The entry label uses the party name, then the description, then the transaction type. The existing name field holds the document number for search and workflow references. Money in and Money out are nullable currency fields. A dated net bank posting populates one side with its signed value. Money out stays negative so that native filters and sorts match the displayed amount. Internal transfers, future entries and voided entries leave both sides empty. Outstanding is separate from cash.
 
 The ten additional native accounting lists use [shared record definitions](../records/README.md).
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Developer guide](https://ownbook1.vercel.app/docs/developers/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -31,3 +31,7 @@ With Twenty running, run `.venv/bin/python -B benchmarks/check_quickbooks_files.
 - [Product and service CSV import](catalog/README.md)
 
 A saved capture with missing required ledger inputs shows **Incomplete**. The review reads verificationBlocker from the catalog, keeps the backup download accessible and withholds the verification action. The converter rechecks the same inputs even if a caller bypasses the UI.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Import help](https://ownbook1.vercel.app/docs/migration/troubleshooting) · [Report a problem](https://ownbook1.vercel.app/#report)

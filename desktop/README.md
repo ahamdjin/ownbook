@@ -7,3 +7,7 @@ Both [Mac](../macos/README.md) and [Windows](../windows/README.md) build from th
 - The [workspace registry](../twenty/workspace.json) supplies development endpoints. The staged registry supplies preview endpoints to the host, launcher and accounting service. The [shared startup path](../app.py) creates an empty first book. The [runtime adjustments](../macos/preview_runtime.py) isolate services. [Test data](../tests/README.md) stays outside the release.
 - The Mac builder adds Python, Node and tools. The Windows builder adds Linux locks and adapts launch and credential handling. Never reuse a previous build directory, an installed app or a company directory as input.
 - Run `.venv/bin/python -B -m unittest desktop.test_payload` after building the web client. It checks the fresh directory requirement, release contents, ports, Python syntax and blank-company default without launching either application. Platform installation and first-run tests are separate.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

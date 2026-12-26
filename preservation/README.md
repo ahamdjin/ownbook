@@ -119,3 +119,7 @@ Evidence version 1 introduced [shared evidence checks](evidence.py) for QuickBoo
 Earlier captures carry `evidenceVersion = 1`. New manual captures use `evidenceVersion = 2` and `connectionVersion = 15`. Version 15 recognizes ISO print timestamps and time zone offsets around a basis label. Saved versions retain their previous timestamp rules. Version 14 recognizes complete print dates and times on either side of a cash basis label, including run date labels and split CSV cells. Version 13 also recognizes a page counter between a cash basis label and a print date, across one or more cells. Older receipts keep their original rules. Version 12 checks printed accounting basis labels even when a page counter appears beside the timestamp. Versions through 11 replay their original footer rules. When a book reopens, [directory checks](directory.py) compare the working records, payment links and balances against source evidence. Existing captures are never rewritten by these checks. To apply the new checks to an older import, start a separate capture with the original files.
 
 [Test coverage](test_evidence.py) includes isolated defects and combined failures across reports for both providers.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Imported records](https://ownbook1.vercel.app/docs/migration/records) · [Report a problem](https://ownbook1.vercel.app/#report)

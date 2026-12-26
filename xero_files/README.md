@@ -57,3 +57,7 @@ Export in batches of up to 500 documents. Keep every line of one document in the
 See [bank history and fiscal-year controls](../preservation/README.md#working-book-verification-for-manual-files). Enter the Trial Balance date when the export lacks a heading. Spend Money and Receive Money carry the contact and posting descriptions. Include AmountPaid and AmountCredited when available. OwnBook compares each with the linked payments and credits.
 
 For an edited invoice or bill, export the full original, reversal and replacement sequence with journal IDs. Only exact opposite postings on the original date can cancel a version. The journal preserves the history while the live document carries its current balance. Unapplied bank prepayments posted directly to an asset or liability keep the contact, reference and account. These do not create a second receivable or payable. Partly applied advances outside the control accounts need separate transfer evidence and stop for review.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Xero imports](https://ownbook1.vercel.app/docs/migration/xero) · [Report a problem](https://ownbook1.vercel.app/#report)

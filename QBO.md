@@ -264,3 +264,7 @@ To replay a dated capture offline or recover its original connector files into a
 - The selected period must include the linked payments and invoices or bills needed to explain current balances. Missing links, ambiguous report fields, unsupported posting types, voided records, foreign currency and mixed credit applications can stop conversion. A stopped conversion needs investigation. Do not fill gaps with assumed allocations.
 - The importer requires stable transaction IDs in report type cells, account IDs, party evidence, debit and credit detail, matching dates, USD and accrual headers. It uses English transaction names. It does not automatically split oversized [Intuit reports](https://static.developer.intuit.com/output_html/qbo/docs/workflows/run-reports.html) into windows.
 - This scope excludes attachments, payroll, historical deletions, prior-period opening balances and full financial statement or aging reconciliation. Current open amounts cover captured documents only. Keep the original books and backups. No production rollout or live-account verification has been performed.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [QuickBooks imports](https://ownbook1.vercel.app/docs/migration/quickbooks) · [Report a problem](https://ownbook1.vercel.app/#report)

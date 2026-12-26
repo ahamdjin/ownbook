@@ -2,15 +2,15 @@
 
 Our first priority is reliable manual migration from QuickBooks and Xero. A small, reproducible example of a missing payment or an incorrect balance is one of the most useful contributions you can make.
 
-## Start with an issue
+## Choose where to report
 
-Search [existing issues](https://github.com/ahamdjin/ownbook/issues) for the same symptom. Add new evidence to an existing report where possible. Anyone can help reproduce bugs, clarify documentation and suggest improvements.
+Use the OwnBook form for product feedback. Reports go to the team. For a public code discussion, search [existing issues](https://github.com/ahamdjin/ownbook/issues) before starting a new one.
 
 | What happened | Where to start |
 | --- | --- |
-| An import changed a value, missed a row or linked the wrong records | [Import problem](https://github.com/ahamdjin/ownbook/issues/new?template=migration.yml) |
-| A screen, calculation, setup step or command failed | [Bug report](https://github.com/ahamdjin/ownbook/issues/new?template=bug.yml) |
-| A guide is confusing or a workflow could be clearer | [Improvement](https://github.com/ahamdjin/ownbook/issues/new?template=improvement.yml) |
+| An import changed a value, missed a row or linked the wrong records | [Import problem](https://ownbook1.vercel.app/#report) |
+| A screen, calculation, setup step or command failed | [Bug report](https://ownbook1.vercel.app/#report) |
+| A guide is confusing or a workflow could be clearer | [Improvement](https://ownbook1.vercel.app/#report) |
 | You suspect a vulnerability or exposure of private data | [Private security reporting](SECURITY.md) |
 
 **Public issues are visible to everyone.** Use synthetic records. For example, an invoice for $100 with a $35 payment should reopen with $65 outstanding. Include the observed balance and the stage where it changed. Never attach real exports, invoices, credentials, customer screenshots, environment files or unredacted logs.

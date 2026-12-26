@@ -19,3 +19,7 @@ The embedded workspace uses [native folders](../../../twenty/book_navigation.py)
 
 - [Related records](connections/README.md)
 - [Payment allocation](reconciliation/README.md)
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [User guide](https://ownbook1.vercel.app/docs/user-guide/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -48,3 +48,7 @@ Run locally with a synthetic IIF export. Use a separate archive file. The comman
 ```
 
 [OwnBook for QuickBooks Desktop](qbo_conversion/README.md) retains the unencrypted original and indexes accounts, classes, customers, vendors and items. Check review.json for missing names, duplicate names, malformed values and counts by list. Transactions and other unsupported content remain in original.iif. This command creates no working book or ledger entries. The Windows SDK connector is separate.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Developer guide](https://ownbook1.vercel.app/docs/developers/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -61,3 +61,7 @@ Check the local job with `launchctl print gui/$(id -u)/dev.ownbook.migration-qua
 - `test_runner.py` checks changes, overnight catch-up, failure alerts and replay. The full project suite covers additional scenarios such as credits, report revisions, fields, substitutions and mapping.
 
 A passing campaign covers the tested inputs. No finite set of generated files covers every historical or regional provider layout. Source-only fields remain in the archive. Inspect the import review for which records are usable. Older captures retain their original parser contract. Reimport original files as a separate capture to apply the new checks. Never silently rewrite an existing book.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Check import balances](https://ownbook1.vercel.app/docs/migration/verification) · [Report a problem](https://ownbook1.vercel.app/#report)

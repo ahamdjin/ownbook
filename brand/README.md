@@ -20,3 +20,7 @@ The primary mark is [the bookmark](counters-73/OwnBook-V.svg). Keep [the origina
 [Shared Twenty variables](twenty-theme.css) are loaded by both the host and web bundle. [Shell styles](shell.css) handle the native drawer and header. Shared solid accent buttons use white text on coral in both modes. Keep native disabled, loading, neutral and danger states. Its contrast is 3.21 to 1, below the normal text target of 4.5 to 1. Dark mode uses Twenty’s native surfaces and a white version of the eyes in the dark browser tab.
 
 The switcher shows the business workspace logo or initials and the active company. Use the two eyes in the browser tab. Reserve the full wordmark for the website. The shared SVG crop lives in `twenty/compose`.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

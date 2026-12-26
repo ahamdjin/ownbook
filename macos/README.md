@@ -46,7 +46,7 @@ From the repository root, set `stage` to the build directory containing the test
 
 ```sh
 mkdir -p output/mac/releases
-release="$(mktemp -d "$PWD/output/mac/releases/0.1.8-XXXXXXXX")"
+release="$(mktemp -d "$PWD/output/mac/releases/0.1.9-XXXXXXXX")"
 uvx --from 'dmgbuild==1.6.7' python -B macos/dmg.py "$stage/OwnBook for Mac" --output-dir "$release"
 (cd "$release" && shasum -a 256 -c *.dmg.sha256)
 ```
@@ -80,3 +80,7 @@ Apple Silicon users on macOS 15+ can start without Docker Desktop or Homebrew. m
 [Runtime staging](runtime_tools.py) verifies binary SHA-256 values before packaging. The build machine needs the Docker CLI 29.3.0 at ~/.local/bin/docker and Compose 2.37.3 at ~/.docker/cli-plugins/docker-compose. The [license files](notices/) are from their upstream release tags. Stage the upstream colima-darwin-arm64 v0.10.3 executable as output/release-014/colima with its matching Homebrew license under /opt/homebrew/opt/colima. Extract the Homebrew Lima 2.2.1 arm64_sequoia bottle into output/release-014 after verifying SHA-256 `47a100808049a4d9903d94f69c00ae74e4548fa3c3073a8aa70b847891de735b`. Preserve the original virtualization entitlement. Never copy the build machine's Docker config or credentials into the payload.
 
 [Offline checks](check_offline.py) simulate Desktop startup, retry, unavailable engines and saved context protection. A real Desktop run on a separate Mac remains a distribution check.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Mac setup](https://ownbook1.vercel.app/docs/getting-started/mac) · [Report a problem](https://ownbook1.vercel.app/#report)

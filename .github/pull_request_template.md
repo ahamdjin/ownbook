@@ -1,6 +1,6 @@
 ## Issue and outcome
 
-Link the issue. What could someone reproduce before this change? What happens now?
+Link the public issue or reference the relevant [OwnBook guide](https://ownbook1.vercel.app/docs). Keep private reports out of pull requests. What could someone reproduce before this change? What happens now?
 
 ## Scope
 

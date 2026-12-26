@@ -1,4 +1,16 @@
 {
+  "support": {
+    "docs": "https://ownbook1.vercel.app/docs",
+    "report": "https://ownbook1.vercel.app/#report",
+    "quickbooks": "https://ownbook1.vercel.app/docs/migration/quickbooks",
+    "xero": "https://ownbook1.vercel.app/docs/migration/xero",
+    "restore": "https://ownbook1.vercel.app/docs/migration/backups",
+    "catalog": "https://ownbook1.vercel.app/docs/user-guide/catalog",
+    "review": "https://ownbook1.vercel.app/docs/migration/verification",
+    "troubleshooting": "https://ownbook1.vercel.app/docs/migration/troubleshooting",
+    "mac": "https://ownbook1.vercel.app/docs/getting-started/mac",
+    "windows": "https://ownbook1.vercel.app/docs/getting-started/windows"
+  },
   "bookOrigin": "http://127.0.0.1:8317",
   "defaultHost": "http://127.0.0.1:8325",
   "fieldScopes": {

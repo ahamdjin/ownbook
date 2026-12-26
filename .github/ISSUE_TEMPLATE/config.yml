@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Report a problem to OwnBook
+    url: https://ownbook1.vercel.app/#report
+    about: Send product feedback or an import mismatch privately using invented examples.
+  - name: Read the OwnBook guides
+    url: https://ownbook1.vercel.app/docs
+    about: Get help with installation, imports and everyday bookkeeping.
   - name: Report a security vulnerability privately
     url: https://github.com/ahamdjin/ownbook/security/advisories/new
     about: Share security concerns with the maintainers in private.

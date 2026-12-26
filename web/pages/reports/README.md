@@ -12,3 +12,7 @@ For imported fiscal years, the general ledger uses the posted journal balance an
 
 
 [Report definitions](../../../twenty/records.py) supply both the list and the picker. The [book endpoint](../../../app.py) returns each title with its book-specific record ID, including after date changes. Selecting a row opens the corresponding report in the current worksheet. Keep the ID as the link when changing the display or reordering the directory.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Reports](https://ownbook1.vercel.app/docs/user-guide/reports) · [Report a problem](https://ownbook1.vercel.app/#report)

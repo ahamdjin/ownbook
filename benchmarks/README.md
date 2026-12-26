@@ -254,3 +254,7 @@ Run [check_accounting_interactions.mjs](check_accounting_interactions.mjs) with 
 ```sh
 .venv/bin/python -B -c 'from twenty.launch import sign_in_url; print(sign_in_url())' | node benchmarks/check_accounting_interactions.mjs
 ```
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

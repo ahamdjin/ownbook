@@ -25,3 +25,7 @@ For a new page, add a folder, document the user action, assign its home in the [
 - [Products & services](products-and-services/README.md)
 - [Inventory counts](opening-inventory/inventory-counts/README.md)
 - [Sales and purchase views](sales-and-expenses/activity/README.md)
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [User guide](https://ownbook1.vercel.app/docs/user-guide/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

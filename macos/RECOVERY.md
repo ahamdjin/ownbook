@@ -65,3 +65,7 @@ The operator checks the manifest before creating target storage. It stages host 
 ## Acceptance
 
 Start the same OwnBook app. Check each business independently. Compare IDs, contacts, relationships, tasks, document history, custom fields, attachment bytes, invoice allocations, bank balances, trial balance and original import downloads with the pre-capture records. Confirm the correct company opens, restart and repeat. Test an additional write only on an isolated copy. External mail, third-party authorizations, remote storage, work held only in memory, and uncommitted browser edits are outside this procedure.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Backup guide](https://ownbook1.vercel.app/docs/migration/backups) · [Report a problem](https://ownbook1.vercel.app/#report)

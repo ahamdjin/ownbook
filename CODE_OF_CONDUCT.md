@@ -8,3 +8,7 @@ These guidelines apply to issues, pull requests and other project discussions.
 - Report abuse through GitHub's reporting tools. For exposed credentials or security concerns, follow the [security policy](SECURITY.md).
 
 Maintainers may hide harmful content, close disruptive threads or restrict participation. They should explain moderation decisions when doing so is safe and respect the privacy of people involved.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs)

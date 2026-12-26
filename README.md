@@ -2,14 +2,23 @@
 
 OwnBook brings local bookkeeping, customer records and QuickBooks and Xero imports into one workspace. **This repository is a preview for synthetic data.** Keep the application on loopback. A fresh checkout includes no company records, credentials or preconfigured services.
 
-## Download OwnBook 0.1.8
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Download](https://ownbook1.vercel.app/get-started) · **[Report a problem ↗](https://ownbook1.vercel.app/#report)**
 
-| Platform | Download | Requirements |
+## Start with OwnBook 0.1.9
+
+| Where you’ll run it | Setup | Requirements |
 | --- | --- | --- |
-| macOS | [Apple Silicon DMG](https://github.com/ahamdjin/ownbook/releases/download/v0.1.8/OwnBook-0.1.8-macOS-arm64.dmg) | macOS 15 or later, or macOS 14 with Docker Desktop. Ad hoc signed and unnotarized. |
-| Windows | [Windows x64 EXE](https://github.com/ahamdjin/ownbook/releases/download/v0.1.8/OwnBook-0.1.8-Windows-x64.exe) | Windows 11 with WSL 2. Unsigned preview. The executable has been inspected but has not been run on Windows. |
+| Mac | [Apple silicon DMG](https://ownbook1.vercel.app/get-started#downloads) · [Mac guide](https://ownbook1.vercel.app/docs/getting-started/mac) | macOS 15 or later, or macOS 14 with Docker Desktop. Ad hoc signed and unnotarized. |
+| Windows | [Windows x64 EXE](https://ownbook1.vercel.app/get-started#downloads) · [Windows guide](https://ownbook1.vercel.app/docs/getting-started/windows) | Windows 11 with WSL 2. Unsigned preview. Inspected but never run on Windows. |
+| Local Docker | [Docker guide](https://ownbook1.vercel.app/docs/getting-started/docker) · [Compose file](docker/compose.yaml) | Docker Compose v2 with Linux containers on ARM64 or AMD64. |
 
-Both installers need internet access for initial setup. Use synthetic data only. [Release notes and checksums](https://github.com/ahamdjin/ownbook/releases/tag/v0.1.8) · [Standalone Docker setup](docker/README.md)
+Both desktop installers need internet access on first use. [Release notes](https://ownbook1.vercel.app/releases) · [SHA-256 checksums](https://ownbook1.vercel.app/downloads/SHA256SUMS.txt) · [Versioned downloads on GitHub](https://github.com/ahamdjin/ownbook/releases/tag/v0.1.9)
+
+## Choose your next step
+
+- **Starting fresh?** [Create your first invoice](https://ownbook1.vercel.app/docs/getting-started/quickstart) and [record a payment](https://ownbook1.vercel.app/docs/user-guide/payments).
+- **Moving your books?** Follow the [QuickBooks](https://ownbook1.vercel.app/docs/migration/quickbooks) or [Xero](https://ownbook1.vercel.app/docs/migration/xero) guide, then [check your balances](https://ownbook1.vercel.app/docs/migration/verification).
+- **Testing an integration?** Start with the [developer guide](https://ownbook1.vercel.app/docs/developers/introduction) and [API reference](API.md).
 
 [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Architecture](ARCHITECTURE.md)
 
@@ -17,9 +26,9 @@ OwnBook is source-available under the [OwnBook Personal and Internal Business Us
 
 ## Help improve OwnBook
 
-[Report a bug](https://github.com/ahamdjin/ownbook/issues/new?template=bug.yml) · [Report an import problem](https://github.com/ahamdjin/ownbook/issues/new?template=migration.yml) · [Suggest an improvement](https://github.com/ahamdjin/ownbook/issues/new?template=improvement.yml)
+[Report a problem](https://ownbook1.vercel.app/#report) opens the private OwnBook form. Include the version, your platform, what you tried and what you expected. For example, “I imported a $100 invoice and a $35 payment. The balance still showed $100.”
 
-Use invented examples in public reports. Keep real accounting records and screenshots of customer data private. Read the [contribution guide](CONTRIBUTING.md) before preparing a change. Follow the [security policy](SECURITY.md) for vulnerabilities.
+Use invented records only. Leave out customer details, exports, credentials and logs. Read the [contribution guide](CONTRIBUTING.md) for code changes and the [security policy](SECURITY.md) for vulnerabilities.
 
 ## Source checkout
 

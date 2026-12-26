@@ -1,7 +1,7 @@
 name: ownbook-local
 services:
   ownbook:
-    image: ${OWNBOOK_IMAGE:-ghcr.io/ahamdjin/ownbook:v0.1.8}
+    image: ${OWNBOOK_IMAGE:-ghcr.io/ahamdjin/ownbook:v0.1.9}
     init: true
     stop_grace_period: 90s
     ports:

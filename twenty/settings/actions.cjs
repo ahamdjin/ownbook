@@ -2,7 +2,7 @@
 // and focus-management primitives as the rest of the native navigation drawer.
 function OwnBookQuickActions() {
   const { jsx, jsxs } = n;
-  const { pages, workflows } = window.ownBookWorkspace;
+  const { pages, workflows, support } = window.ownBookWorkspace;
   const icons = {
     Invoice: LedgerIconFile, Receipt: LedgerIconCurrencyDollar, Sale: LedgerIconCoins,
     Bill: LedgerIconFiles, Expense: LedgerIconCreditCard, Payment: LedgerIconArrowUpRight,
@@ -19,6 +19,10 @@ function OwnBookQuickActions() {
     group("Sales", pages.invoices),
     group("Expenses", pages.bills),
     ["Data", [[pages.migration.label, LedgerIconUpload, pages.migration.slug]]],
+    ["Help", [
+      ["OwnBook docs", LedgerIconBook, null, support.docs],
+      ["Report a problem", LedgerIconArrowUpRight, null, support.report],
+    ]],
   ];
   return jsxs(Qe, {
     dropdownId: "ownbook-quick-actions",
@@ -43,6 +47,10 @@ function OwnBookQuickActions() {
               style: {color: label === "Sales" ? "var(--t-color-green10)" : label === "Expenses" ? "var(--t-color-orange10)" : "var(--t-color-blue10)"},
             }),
             onClick: () => {
+              if (slug === null) {
+                window.open(intent, "_blank", "noopener,noreferrer");
+                return;
+              }
               if (slug === pages.migration.slug) return location.assign("/settings/" + slug);
               // Let the menu return focus before opening the book's modal.
               requestAnimationFrame(() => document.dispatchEvent(

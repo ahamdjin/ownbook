@@ -7,3 +7,7 @@ Recent imports lists up to three non-sample backups. **View all** includes sampl
 The [parent](../index.tsx) owns requests and keeps the history filters while the user reviews an import. The picker and row labels share `importStatus`. **Verified** describes the ledger check. Review still lists missing categories and warnings.
 
 Getting Started opens this screen in Settings → Import data. In Twenty, the active workspace also offers contact and company spreadsheet imports. The parent checks the source frame and allows only People or Companies, then opens the native importer on the matching record list. Opening a preview does not complete onboarding.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Import help](https://ownbook1.vercel.app/docs/migration/troubleshooting) · [Report a problem](https://ownbook1.vercel.app/#report)

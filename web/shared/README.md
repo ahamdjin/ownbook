@@ -23,3 +23,7 @@ Start here when a change should apply across accounting, settings and import. Ke
 4. Run `npm run build` from web and `.venv/bin/python -B -m unittest tests.test_shared_workspace` from the project root. See [browser checks](../../benchmarks/README.md) for the integrated host.
 
 [Client tests](contracts.test.mjs) exercise two book clients, parent messages, navigation and binary downloads without network access. The Python suite checks installed identities and catches bypasses of shared entry points.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

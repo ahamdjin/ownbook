@@ -9,3 +9,7 @@ Twenty owns the table, saved views, filters, sort, columns and record panel. [do
 - Custom fields are managed in Settings. Document values live in the editor and CSV, separate from Twenty column metadata.
 
 Check the host integration and temporary-book writes using the [browser checks](../../../../benchmarks/README.md) after changing Twenty versions.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Invoices](https://ownbook1.vercel.app/docs/user-guide/invoices) · [Report a problem](https://ownbook1.vercel.app/#report)

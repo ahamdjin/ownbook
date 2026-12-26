@@ -9,3 +9,7 @@ FieldManager manages field definitions and PDF visibility. It also serves the in
 [entries.ts](entries.ts) resolves saved definition IDs for transaction columns, search, filters, grouping and CSV. Source lines, journal lines and report rows stay on the original transaction. Different values under one ID retain their source positions in one cell, so no posting is multiplied. Document editors and PDF rendering continue to use the saved document snapshot.
 
 Use `displayFields` for internal details and pass the book's definitions to `FieldValues`. Imported document, contact, item and report values can share a source label. Match the saved field key to the book definition so each has the same name as its report column. Preserve source labels in storage. Printed documents use the label and visibility saved at posting, even after renaming or deactivation.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [User guide](https://ownbook1.vercel.app/docs/user-guide/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

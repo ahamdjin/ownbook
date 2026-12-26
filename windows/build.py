@@ -18,6 +18,7 @@ win = root / "windows"
 sys.path.insert(0, str(root))
 from desktop.payload import stage_application, stage_dependencies
 from macos.verify_stage import verify_stage
+from twenty.workspace_config import CONFIG
 
 out = root / "output/windows"
 out.mkdir(exist_ok=True, parents=True)
@@ -80,14 +81,16 @@ with tarfile.open(payload,"w:gz") as tar:
         meta.size=len(content)
         meta.mode=0o755 if name in ("twenty/cli","twenty/compose","tryton_engine/start.sh") else 0o644
         tar.addfile(meta,io.BytesIO(content))
-exe=stage/"OwnBook-0.1.8-Windows-x64.exe"
+exe=stage/"OwnBook-0.1.9-Windows-x64.exe"
 env=dict(os.environ, GOOS="windows", GOARCH="amd64", CGO_ENABLED="0", GOTOOLCHAIN="local", GOCACHE=str(out/"cache"))
-subprocess.run([out/"go/bin/go","build","-trimpath","-buildvcs=false","-ldflags=-s -w","-o",exe,"main.go"],cwd=stage,env=env,check=True)
+subprocess.run([out/"go/bin/go","build","-trimpath","-buildvcs=false",f"-ldflags=-s -w -X main.setupURL={CONFIG['support']['windows']} -X main.reportURL={CONFIG['support']['report']}","-o",exe,"main.go"],cwd=stage,env=env,check=True)
 binary=exe.read_bytes()
 pe=struct.unpack_from("<I",binary,60)[0]
 assert binary[:2]==b"MZ" and binary[pe:pe+6]==b"PE\0\0\x64\x86"
 assert struct.unpack_from("<H",binary,pe+24)[0]==0x20b
 assert payload.read_bytes() in binary
+for key in ("windows", "report"):
+    assert CONFIG["support"][key].encode() in binary
 assert str(Path.home()).encode() not in binary
 with tarfile.open(payload) as tar:
     assert set(tar.getnames())==set(files)

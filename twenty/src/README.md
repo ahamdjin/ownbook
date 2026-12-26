@@ -6,3 +6,7 @@
 - [Objects](objects/README.md) and [fields](fields/README.md) describe ledger records and CRM links.
 - [Views](views/README.md) define saved tables.
 - [Page layouts](page-layouts/README.md) pair with [menu items](navigation-menu-items/README.md) to expose operational pages.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Developer guide](https://ownbook1.vercel.app/docs/developers/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -21,3 +21,7 @@ Opening a picker or preview never finishes this step. A successful nonempty spre
 The installer shares Twenty’s own table filter, selection rule, selected count and first selected ID with [document tools](../document-tools.js). The accounting frame receives only the list and selection results. It never receives the Apollo client or its credentials. Filtered totals request IDs in a stable order through the native query builder. The advanced picker and selected filter labels share the same page-specific names as Filter, Sort and Options.
 
 The installer checks pinned assets and fails if an expected hook changes. On an upgrade review the hooks against the matching Twenty sources, then run the [accounting interaction tests](../../benchmarks/check_accounting_interactions.mjs), including Back, Reset and offscreen selection.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Quickstart](https://ownbook1.vercel.app/docs/getting-started/quickstart) · [Report a problem](https://ownbook1.vercel.app/#report)

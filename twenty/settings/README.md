@@ -11,4 +11,8 @@ On upgrade, review the new router, navigation hook, icon exports, layout and per
 
 ### Search and quick actions
 
-The pinned host adapter in `actions.cjs` uses the native search panel, menu sections and dropdown. Search and ⌘K start with a focused prompt. The page menu starts with view and object commands. The sidebar plus opens Sales, Expenses and Data actions. Financial actions read the allowed actions and workflow labels from [the workspace registry](../workspace.json) and reuse the document form controller. Import data opens Settings. When upgrading the host, check the pinned insertion points and run `benchmarks/check_quick_actions.mjs` with a local sign-in URL on stdin against a test workspace.
+The pinned host adapter in `actions.cjs` uses the native search panel, menu sections and dropdown. Search and ⌘K start with a focused prompt. The page menu starts with view and object commands. The sidebar plus opens Sales, Expenses, Data and Help. The Help actions open the website documentation and private report form in a separate tab. The shared destinations live in the support section of the workspace registry. Financial actions read the allowed actions and workflow labels from [the workspace registry](../workspace.json) and reuse the document form controller. Import data opens Settings. When upgrading the host, check the pinned insertion points and run `benchmarks/check_quick_actions.mjs` with a local sign-in URL on stdin against a test workspace.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs) · [Report a problem](https://ownbook1.vercel.app/#report)

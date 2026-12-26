@@ -28,3 +28,7 @@ Git records the exact revisions as submodules. Use [the repository setup](README
 The [app](app-requirements.txt), [book](book-requirements.txt), [connectors](connectors.lock) and [Tryton](benchmarks/tryton/requirements.lock) use separate dependency lists. Tryton is a separate GPL accounting runtime. Review its installed modules and any linked GPL components before distributing a build. The [Mac notices](macos/notices/README.md) cover the selected Docker CLI and Compose versions. Platform builds add their own runtimes and utilities.
 
 Before sharing an installer or hosting a modified service, inventory the actual binaries, fonts, modules, images and transitive dependencies. Retain required attribution, include applicable licenses and notices, meet source distribution requirements and obtain any necessary commercial permissions. If the combined work requires terms incompatible with the OwnBook license, obtain appropriate permission or change the distribution before release.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Documentation](https://ownbook1.vercel.app/docs)

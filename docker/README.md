@@ -35,3 +35,7 @@ OWNBOOK_IMAGE=ownbook:local docker compose -f docker/compose.yaml up -d --wait -
 Use the generated context only. The builder uses the desktop source allowlist, package ports, native template setup and upstream revisions. It uses the two hash-locked Linux Python environments shared with the WSL build. The container substitutes its local PostgreSQL tools for the desktop Docker transport. The app runs as the postgres OS user. Secrets are generated at first start inside the volume.
 
 The [release workflow](../.github/workflows/container.yml) builds natively on Linux amd64 and arm64. Its default dispatch tests without publishing. Both builds must open with a blank book, post a synthetic sale to a separate book, pass the Tryton audit and retain both books unchanged after restart before the registry job runs. The final jobs repeat those checks on fresh pulls. The smoke script is for a disposable CI environment with an empty volume only.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Docker guide](https://ownbook1.vercel.app/docs/getting-started/docker) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -5,6 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        For a private report, use the [OwnBook form](https://ownbook1.vercel.app/#report). This GitHub issue is public.
+
         Use invented data only. Keep company files, secrets and unredacted screenshots private.
         For security concerns, use [private reporting](https://github.com/ahamdjin/ownbook/security/advisories/new).
   - type: input

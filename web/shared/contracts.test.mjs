@@ -515,7 +515,7 @@ test("native quick actions follow the same routes and intents as document tabs",
   };
   const calls = [];
   const env = {
-    window: { ownBookWorkspace: workspace }, n: {jsx: render, jsxs: render},
+    window: { ownBookWorkspace: workspace, open: (...args) => calls.push(args) }, n: {jsx: render, jsxs: render},
     Qe: {}, k: {Trigger: {}, Section: {}, ActionItem: {}}, Ke: {}, Be: {}, cn: {}, Yt: {},
     requestAnimationFrame: fn => fn(), document: {dispatchEvent: e => calls.push(e.detail)},
     CustomEvent: class { constructor(type, props) { this.detail = props.detail; } },
@@ -524,7 +524,7 @@ test("native quick actions follow the same routes and intents as document tabs",
   for (const icon of source.match(/LedgerIcon\w+/g)) env[icon] = icon;
   const menu = new Function(...Object.keys(env), source + "\nreturn OwnBookQuickActions();")(...Object.values(env));
   const groups = menu.children[1].children;
-  assert.deepEqual(groups.map(g => g.label), ["Sales", "Expenses", "Data"]);
+  assert.deepEqual(groups.map(g => g.label), ["Sales", "Expenses", "Data", "Help"]);
   for (const [i, page] of [workspace.pages.invoices, workspace.pages.bills].entries()) {
     calls.length = 0;
     for (const item of groups[i].children) item.onClick();
@@ -533,6 +533,30 @@ test("native quick actions follow the same routes and intents as document tabs",
   }
   groups[2].children[0].onClick();
   assert.equal(calls.at(-1), "/settings/import-data");
+  calls.length = 0;
+  for (const item of groups[3].children) item.onClick();
+  assert.deepEqual(calls, [
+    ["https://ownbook1.vercel.app/docs", "_blank", "noopener,noreferrer"],
+    ["https://ownbook1.vercel.app/#report", "_blank", "noopener,noreferrer"],
+  ]);
+});
+
+test("import help follows the current task without sending local data", async () => {
+  const { importGuide, openSupport } = await load("./support.ts");
+  assert.equal(importGuide("files", false, false), "quickbooks");
+  assert.equal(importGuide("more", false, true), "xero");
+  assert.equal(importGuide("review", false, true), "review");
+  assert.equal(importGuide("review", true, false), "troubleshooting");
+  const opened = [];
+  const previous = globalThis.window;
+  try {
+    globalThis.window = { open: (...args) => opened.push(args) };
+    openSupport("report");
+    assert.deepEqual(opened, [["https://ownbook1.vercel.app/#report", "_blank", "noopener,noreferrer"]]);
+  } finally {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  }
 });
 
 test("dashboard entry and report links open in the host so downloads survive navigation", async () => {

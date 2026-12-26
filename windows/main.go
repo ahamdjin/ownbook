@@ -239,8 +239,13 @@ fi`, id)
 	}
 	return s.Err()
 }
+// The build injects these public links from the shared workspace registry.
+var setupURL, reportURL string
+
 func main() {
-	fmt.Println("OwnBook 0.1.8  |  Windows x64 preview  |  Use test data only")
+	fmt.Println("OwnBook 0.1.9  |  Windows x64 preview  |  Use test data only")
+	fmt.Println("Setup guide  ", setupURL)
+	fmt.Println("Report a problem  ", reportURL)
 	if e := run(); e != nil {
 		fmt.Println(e)
 		fmt.Println("Press Enter to close.")

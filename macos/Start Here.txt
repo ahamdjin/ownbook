@@ -1,4 +1,4 @@
-OwnBook for Mac   ·   0.1.8   ·   Local preview
+OwnBook for Mac   ·   0.1.9   ·   Local preview
 
 Use a Mac with an Apple M-series chip, macOS 15 or newer for built-in services, or macOS 14 with Docker Desktop. Allow 8 GB of free storage and an internet connection for the initial download of local services. A browser opens automatically. You do not need Python, Node or a developer account.
 
@@ -24,3 +24,6 @@ If you used an earlier preview with a sample book, hold Option as you open OwnBo
 To try migration, open Import data and choose Import QuickBooks files. Use synthetic exports only. The QuickBooks Online option is for API connections.
 
 Existing installations continue using their original support folder and Docker volumes.
+
+Setup guide  https://ownbook1.vercel.app/docs/getting-started/mac
+Report a problem  https://ownbook1.vercel.app/#report

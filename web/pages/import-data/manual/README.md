@@ -55,3 +55,7 @@ The shared file picker comes before export instructions for both providers. The 
 [Check summaries](../format.ts) distinguish matched account totals from dated postings in the review and download. [Coverage](Coverage.tsx) reports statement comparisons, Xero full batches and applied credits. The file picker and supplement form use [shared upload limits](../../../preservation/limits.ts).
 
 The shared company step uses the existing Picker for the first month of the financial year. January is the default. A Xero Trial Balance date can also be supplied to check the closing period. See the [shared verification rules](../../../../preservation/README.md#working-book-verification-for-manual-files) for the bank reconciliation template and the evidence required before marking a statement reconciled.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Import help](https://ownbook1.vercel.app/docs/migration/troubleshooting) · [Report a problem](https://ownbook1.vercel.app/#report)

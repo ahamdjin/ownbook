@@ -65,3 +65,7 @@ For stronger date checks, include the General Ledger. The Trial Balance checks a
 For [bank history and fiscal-year controls](../preservation/README.md#working-book-verification-for-manual-files), use the same reporting period in each closing report. Preserve transaction IDs. A purchase can link to the named supplier and keep the memo even when only a later posting carries it. A supplier advance posted to an asset or a customer advance posted to a liability keeps its original bank and balance-sheet accounts. Include an explicit prepayment type.
 
 An invoice or bill with repeated source ID, date, contact and reference can contain a complete edit sequence. OwnBook requires matching opposite postings before the replacement. Only the final version contributes an open document. Reversed versions stay in the journal. Conflicting or incomplete evidence requires review.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [QuickBooks imports](https://ownbook1.vercel.app/docs/migration/quickbooks) · [Report a problem](https://ownbook1.vercel.app/#report)

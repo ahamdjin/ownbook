@@ -25,3 +25,7 @@ Run `node benchmarks/check_ownbook_layout.mjs` from the project root with the lo
 [Interaction checks](../../../benchmarks/check_accounting_interactions.mjs) exercise native selection, totals, signed sort and filter behavior, advanced field labels, report links and browser history. Keep the [version checks](../../../twenty/onboarding/install.cjs) in sync when upgrading Twenty.
 
 Sales receipts, expenses and payment summaries include settled reversal journals linked to the selected originals. Resolve those IDs against the full book because the type filter excludes journals. The original and reversal count as two bank movements on their respective dates. Voids contribute no movement. The original amount remains visible in the document list for reference.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [User guide](https://ownbook1.vercel.app/docs/user-guide/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

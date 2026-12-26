@@ -6,6 +6,7 @@ import plistlib
 import shutil
 import subprocess
 from zipfile import ZipFile
+from twenty.workspace_config import CONFIG
 
 
 def sha(path):
@@ -90,8 +91,10 @@ def bundle(stage):
                 CFBundleIdentifier="local.ownbook.mac.preview",
                 CFBundleName="OwnBook",
                 CFBundleIconFile="AppIcon",
-                CFBundleShortVersionString="0.1.8",
-                CFBundleVersion="9",
+                CFBundleShortVersionString="0.1.9",
+                CFBundleVersion="10",
+                OwnBookSetupURL=CONFIG["support"]["mac"],
+                OwnBookReportURL=CONFIG["support"]["report"],
                 CFBundlePackageType="APPL",
                 LSMinimumSystemVersion="14.0",
                 NSHighResolutionCapable=True,
@@ -122,6 +125,6 @@ def bundle(stage):
     )
     (resources / "version").write_text(sha(tar))
     run("codesign", "--force", "--sign", "-", app)
-    zipfile = stage / "OwnBook-0.1.8-macOS-arm64.zip"
+    zipfile = stage / "OwnBook-0.1.9-macOS-arm64.zip"
     package_distribution(folder, zipfile)
     print(zipfile, flush=True)

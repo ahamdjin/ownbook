@@ -160,6 +160,18 @@ struct LaunchView: View {
                     }
                 }
             }
+            Divider()
+            HStack {
+                if let guide = Bundle.main.object(forInfoDictionaryKey: "OwnBookSetupURL") as? String,
+                   let url = URL(string: guide) {
+                    Link("Setup guide", destination: url)
+                }
+                Spacer()
+                if let report = Bundle.main.object(forInfoDictionaryKey: "OwnBookReportURL") as? String,
+                   let url = URL(string: report) {
+                    Link("Report a problem", destination: url)
+                }
+            }.font(.callout)
         }.padding(24).frame(width: 440)
     }
 }

@@ -1,4 +1,5 @@
 import { InlineAction, Action, Picker, TextField, InputGroup } from "../../ui";
+import { importGuide, openSupport } from "../../shared/support";
 import { importFile, restoreBackup } from "../../shared/api";
 import { checkSummary } from "./format";
 import { XeroConnection } from "./xero";
@@ -7,7 +8,7 @@ import { BackupProgress } from "./connection/BackupProgress";
 import { ReportDates } from "./connection";
 import { RestoreBackup } from "./restore";
 import { Start, recentView, type Stage } from "./start";
-import { IconArrowLeft } from "twenty-ui/icon";
+import { IconArrowLeft, IconBook, IconArrowUpRight } from "twenty-ui/icon";
 import "./start/style.css";
 import { ExportFiles, FileSteps } from "./manual";
 import { FileReview } from "./manual/FileReview";
@@ -549,6 +550,17 @@ export function ImportData({
       save={() => run(false)}
     />
   );
+  const guide = importGuide(stage, !!error, xero);
+  const help = (
+    <div className="import-help">
+      <Action className="link" onClick={() => openSupport(guide)}>
+        <IconBook /> {guide === "troubleshooting" ? "Import help" : guide === "review" ? "Check your balances" : "Setup guide"}
+      </Action>
+      <Action className="link" onClick={() => openSupport("report")}>
+        Report a problem <IconArrowUpRight />
+      </Action>
+    </div>
+  );
   const feedback = (
     <>
       {notice && <p role="status">{notice}</p>}
@@ -733,6 +745,7 @@ export function ImportData({
           <CatalogImport {...{ book, bookId, api, saveAux, busy }} standalone />
         )}
         {feedback}
+        {help}
       </section>
     );
   return (
@@ -1647,6 +1660,7 @@ export function ImportData({
           </div>
         </>
       )}
+      {help}
     </section>
   );
 }

@@ -50,3 +50,7 @@ Run from the OwnBook root with the pinned checkout present.
 ```
 
 When reviewing a new upstream version, compare changed files and loaders before updating pins. Keep the parser and license byte-for-byte intact. Make behavior changes in the adapter, then run the complete suite and [sandbox checks](../MIGRATION-STATUS.md).
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [QuickBooks imports](https://ownbook1.vercel.app/docs/migration/quickbooks) · [Report a problem](https://ownbook1.vercel.app/#report)

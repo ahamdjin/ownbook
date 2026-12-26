@@ -6,7 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This report is public.** Recreate the problem with invented names, IDs, dates and amounts.
+        For a private report, use the [OwnBook form](https://ownbook1.vercel.app/#report). This GitHub issue is public.
+
+        Recreate the problem with invented names, IDs, dates and amounts.
         Never upload the original files, ZIPs, backups, real screenshots, tokens or logs.
         Report suspected data exposure [privately](https://github.com/ahamdjin/ownbook/security/advisories/new).
   - type: dropdown

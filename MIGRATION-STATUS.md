@@ -223,3 +223,7 @@ This test used synthetic XeroTrust data. This ZIP alone has no independent trial
 - `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest preservation.test_supplements tryton_engine.test_commit` passed all six tests including the skipped check.
 - `OWNBOOK_ENGINE=tryton .venv/bin/python -B -m unittest preservation.test_sandbox_coverage tests.test_qbo_sandbox_formats tests.test_qbo_balances tryton_engine.test_commit` passed all 15 tests, including the skipped commit recovery check.
 - `cd web && npm run build` passed TypeScript checks and bundling. Browser checks used the existing screens. The Xero run used an isolated local test server.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Check import balances](https://ownbook1.vercel.app/docs/migration/verification) · [Report a problem](https://ownbook1.vercel.app/#report)

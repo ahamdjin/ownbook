@@ -7,6 +7,7 @@ import {
   ActivityHeader,
   activityPage,
 } from "./pages/sales-and-expenses/activity";
+import { openSupport } from "./shared/support";
 import { AllocationHelp } from "./pages/sales-and-expenses/reconciliation";
 import { Connections } from "./pages/sales-and-expenses/connections";
 import { useListScope } from "./pages/list-tools/scope";
@@ -2646,11 +2647,18 @@ function App() {
                     </React.Fragment>
                   ),
                 )}
+                <h4>Help</h4>
+                <InlineAction onClick={() => openSupport("docs")}>
+                  <BookOpen /> OwnBook docs
+                </InlineAction>
+                <InlineAction onClick={() => openSupport("report")}>
+                  <ArrowUpRight /> Report a problem
+                </InlineAction>
               </nav>
               <div className="local">
                 <HardDrive />
                 <span>
-                  Local books<small>On this Mac · USD</small>
+                  Local books<small>On this device · USD</small>
                 </span>
               </div>
             </aside>

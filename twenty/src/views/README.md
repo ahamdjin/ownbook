@@ -15,3 +15,7 @@ Transactions starts with Date, Type and Name. Chart of accounts retains the acco
 The [pinned host adapter](../../onboarding/install.cjs) combines Twenty's native preset with the document type from [document-tools.js](../../document-tools.js) by saved view ID. The native list, count, selection and export use that same predicate. Removing an editable Type chip can never broaden a document page. The same adapter supplies contextual field labels to Filter, Sort and Options before the native field search runs. It leaves saved field IDs and the underlying object unchanged.
 
 Use the Northstar demo with [the filter regression check](../../../benchmarks/check_accounting_filters.mjs) after changing a view or upgrading the host. The check clears the editable Type chip on eight views, compares the returned IDs and summary, then resets without saving.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Developer guide](https://ownbook1.vercel.app/docs/developers/introduction) · [Report a problem](https://ownbook1.vercel.app/#report)

@@ -155,3 +155,7 @@ Use SAMPLE_BOOK=0 with the QA workspace login to check imported estimates and pu
 ### Transactions upgrade
 
 The shared accounting object now uses `transaction` and `transactions`. Keep the existing object and field UUIDs. Follow the existing installation steps above for each workspace separately. The navigation upgrade retargets unchanged active invoice and bill review templates. Check custom workflows separately. External API consumers must switch from `/rest/ledgerEntries` to `/rest/transactions` and update GraphQL collection and relation names to `transactions`. The local publisher consults each workspace's route map for older installations.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [Workspaces](https://ownbook1.vercel.app/docs/getting-started/workspaces) · [Report a problem](https://ownbook1.vercel.app/#report)

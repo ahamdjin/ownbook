@@ -177,3 +177,7 @@ Use the existing book API permissions. The report preview accepts `unmatched=tru
 
 - `GET /api/books/imports/reconciliation/{token}` streams a JSON inventory and all decoded rows with one-based row numbers. Join by zero-based report index and row ID. Look up corrections by row ID in `review.changes` and by field ID in its values. Non-tabular files remain in the inventory.
 - `POST /api/books/imports/revise` accepts `revisionOf` (capture hash), `report` and either a zero-based `header` and `columns` array or a zero-based `row`, optional `target` and private `values` by column ID. Use row 0 for an attachment. An empty target requests automatic matching and `skip` preserves the source separately. Use `review.matchOptions` or `Field` for columns. Pass `native` with standard heading names from `review.nativeOptions` to run the accounting parser again. Empty native names retain original headings. Set `remember` only to reuse a layout or an identical row match in this company. The response selects a separate capture for verification. The original remains unchanged.
+
+---
+
+[OwnBook](https://ownbook1.vercel.app/) · [API requests](https://ownbook1.vercel.app/docs/developers/requests) · [Report a problem](https://ownbook1.vercel.app/#report)
